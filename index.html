@@ -1075,94 +1075,57 @@
         }
       }
 
-      function enterLiveClassroom(name, role) {
-        appState.userName = name.trim();
-        appState.role = role;
-        appState.inClass = true;
-        appState.handRaised = false;
+    
+async function enterLiveClassroom(name, role, teacherPin = '') {
+  appState.userName = name.trim();
+  appState.role = role;
 
-        const lobby = document.getElementById('lobbyView');
-        const room = document.getElementById('classroomView');
-        if (lobby) lobby.classList.add('hidden');
-        if (room) room.classList.remove('hidden');
+  try {
+    await joinServerRoom(teacherPin);
+  } catch (error) {
+    showToast(error.message || 'ورود به کلاس ناموفق بود.', 'error');
+    return;
+  }
 
-        renderClassroomHeaderUI();
-        updateTeacherControlsVisibility();
-        updateBoardLockUI();
-        updateChatLockUI();
-        updateRaiseHandButtonUI();
-        renderParticipantsUI();
-        renderChatUI();
-        renderPollUI();
-        renderSlideView();
+  appState.inClass = true;
+  appState.handRaised = false;
 
-        resizeWhiteboardCanvas();
-        publishPresence();
+  const lobby = document.getElementById('lobbyView');
+  const room = document.getElementById('classroomView');
 
-        if (role === 'teacher') {
-          const cls = appState.classes[appState.currentCode];
-          broadcastEvent({ type: 'class-meta', title: cls?.title || 'کلاس آنلاین' });
-        }
+  if (lobby) lobby.classList.add('hidden');
+  if (room) room.classList.remove('hidden');
 
-        if (!appState.heartbeatTimer) {
-          appState.heartbeatTimer = setInterval(() => {
-            if (appState.inClass) publishPresence();
-          }, 8000);
-        }
+  renderClassroomHeaderUI();
+  updateTeacherControlsVisibility();
+  updateBoardLockUI();
+  updateChatLockUI();
+  updateRaiseHandButtonUI();
+  renderParticipantsUI();
+  renderChatUI();
+  renderPollUI();
+  renderSlideView();
 
-        showToast(`خوش آمدید ${appState.userName}! وارد کلاس شدید.`, 'success');
-      }
+  resizeWhiteboardCanvas();
+  publishPresence();
 
-      function leaveLiveClassroom() {
-        stopLocalMedia();
-        appState.inClass = false;
-        broadcastEvent({ type: 'leave', userId: appState.userId });
-        delete appState.participants[appState.userId];
+  if (role === 'teacher') {
+    const cls = appState.classes[appState.currentCode];
+    broadcastEvent({
+      type: 'class-meta',
+      title: cls?.title || 'کلاس آنلاین'
+    });
+  }
 
-        if (appState.screenStream) {
-          try {
-            appState.screenStream.getTracks().forEach(t => t.stop());
-          } catch (e) {}
-          appState.screenStream = null;
-        }
+  if (!appState.heartbeatTimer) {
+    appState.heartbeatTimer = setInterval(() => {
+      if (appState.inClass) publishPresence();
+    }, 8000);
+  }
 
-        const vid = document.getElementById('screenShareVideo');
-        if (vid) {
-          vid.srcObject = null;
-          vid.classList.add('hidden');
-        }
-        const img = document.getElementById('slideDisplayImg');
-        if (img) img.classList.remove('hidden');
+  showToast(`خوش آمدید ${appState.userName}! وارد کلاس شدید.`, 'success');
+}
 
-        document.getElementById('classroomView').classList.add('hidden');
-        document.getElementById('lobbyView').classList.remove('hidden');
-        renderLobbyUI();
-        showToast('از کلاس خارج شدید.', 'info');
-      }
-
-      function renderClassroomHeaderUI() {
-        const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
-        const titleEl = document.getElementById('roomHeaderTitle');
-        const codeEl = document.getElementById('roomHeaderCode');
-        const roleEl = document.getElementById('roomUserRoleBadge');
-
-        if (titleEl) titleEl.textContent = cls.title;
-        if (codeEl) codeEl.textContent = cls.code;
-        if (roleEl) {
-          roleEl.textContent = appState.role === 'teacher' ? 'استاد / مدیر' : 'مهمان (دانش‌آموز)';
-        }
-      }
-
-      function updateTeacherControlsVisibility() {
-        const isTeacher = appState.role === 'teacher';
-        const lockBoardBtn = document.getElementById('toggleBoardLockBtn');
-        const lockChatBtn = document.getElementById('toggleChatLockBtn');
-        const createPollForm = document.getElementById('createPollForm');
-
-        if (lockBoardBtn) lockBoardBtn.classList.toggle('hidden', !isTeacher);
-        if (lockChatBtn) lockChatBtn.classList.toggle('hidden', !isTeacher);
-        if (createPollForm) createPollForm.classList.toggle('hidden', !isTeacher);
-      }
 
       // =========================================================
       // ۶. مودال ساخت لینک کوتاه جدید
@@ -2053,7 +2016,7 @@ async function joinServerRoom(teacherPin = '') {
             pinInput?.focus();
             return;
           }
-          enterLiveClassroom(name, 'teacher');
+          enterLiveClassroom(name, 'teacher', pin);
         });
 
         document.getElementById('leaveClassroomBtn')?.addEventListener('click', leaveLiveClassroom);
