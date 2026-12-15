@@ -939,67 +939,119 @@
         }
       }
 
-      function initRealtimeTransport() {
-        try {
-          if ('BroadcastChannel' in window) {
-            appState.channel = new BroadcastChannel('daneshroom_live_channel_v1');
-            appState.channel.onmessage = (ev) => handleIncomingEvent(ev.data);
-          }
-        } catch (e) {}
-
-        try {
-          if (typeof window.mqtt !== 'undefined') {
-            const client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-              clientId: 'dr_' + Math.random().toString(16).slice(2, 10),
-              clean: true,
-              reconnectPeriod: 4000,
-              connectTimeout: 5000
-            });
-            appState.mqttClient = client;
-
-            client.on('connect', () => {
-              appState.mqttConnected = true;
-              updateConnectionStatusUI();
-              try {
-                client.subscribe(`daneshroom/v1/room/+`, { qos: 0 });
-              } catch (e) {}
-            });
-
-            client.on('message', (_topic, payload) => {
-              try {
-                const parsed = JSON.parse(payload.toString());
-                handleIncomingEvent(parsed);
-              } catch (e) {}
-            });
-
-            client.on('close', () => {
-              appState.mqttConnected = false;
-              updateConnectionStatusUI();
-            });
-
-            client.on('error', () => {
-              appState.mqttConnected = false;
-              updateConnectionStatusUI();
-            });
-          }
-        } catch (e) {
-          appState.mqttConnected = false;
-          updateConnectionStatusUI();
+     function initRealtimeTransport() {
+  // اتصال به سرور دانش‌روم
+  try {
+    if (typeof window.io !== 'undefined') {
+      appState.socket = window.io(
+        'https://feather-quick-polar-bear.abasthan.app',
+        {
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 2000
         }
-      }
+      );
 
-      function publishPresence() {
-        const me = {
-          userId: appState.userId,
-          name: appState.userName || 'کاربر',
-          role: appState.role,
-          handRaised: appState.handRaised,
+      appState.socket.on('connect', () => {
+        console.log('Daneshroom server connected');
+        updateConnectionStatusUI();
+      });
+
+      appState.socket.on('disconnect', () => {
+        console.log('Daneshroom server disconnected');
+        updateConnectionStatusUI();
+      });
+
+      appState.socket.on('connect_error', (err) => {
+        console.error('Server connection error:', err.message);
+        updateConnectionStatusUI();
+      });
+
+      appState.socket.on('room:event', (msg) => {
+        if (msg && msg.type) {
+          handleIncomingEvent({
+            ...msg,
+            senderId: null
+          });
+        }
+      });
+
+      appState.socket.on('room:peer-joined', (data) => {
+        if (!data || !data.user) return;
+
+        appState.participants[data.socketId] = {
+          ...data.user,
+          userId: data.socketId,
           lastSeen: Date.now()
         };
-        appState.participants[appState.userId] = me;
+
         renderParticipantsUI();
-        broadcastEvent({ type: 'presence', user: me });
-      }
+      });
+
+      appState.socket.on('room:peer-left', (data) => {
+        if (!data || !data.socketId) return;
+
+        delete appState.participants[data.socketId];
+        renderParticipantsUI();
+      });
+    }
+  } catch (e) {
+    console.error('Socket.IO initialization error:', e);
+  }
+
+  // ارتباط بین تب‌های محلی
+  try {
+    if ('BroadcastChannel' in window) {
+      appState.channel = new BroadcastChannel('daneshroom_live_channel_v1');
+      appState.channel.onmessage = (ev) => handleIncomingEvent(ev.data);
+    }
+  } catch (e) {}
+
+  // ارتباط MQTT قبلی
+  try {
+    if (typeof window.mqtt !== 'undefined') {
+      const client = window.mqtt.connect(
+        'wss://broker.emqx.io:8084/mqtt',
+        {
+          clientId: 'dr_' + Math.random().toString(16).slice(2, 10),
+          clean: true,
+          reconnectPeriod: 4000,
+          connectTimeout: 5000
+        }
+      );
+
+      appState.mqttClient = client;
+
+      client.on('connect', () => {
+        appState.mqttConnected = true;
+        updateConnectionStatusUI();
+
+        try {
+          client.subscribe('daneshroom/v1/room/+');
+        } catch (e) {}
+      });
+
+      client.on('message', (_topic, payload) => {
+        try {
+          handleIncomingEvent(JSON.parse(payload.toString()));
+        } catch (e) {}
+      });
+
+      client.on('close', () => {
+        appState.mqttConnected = false;
+        updateConnectionStatusUI();
+      });
+
+      client.on('error', () => {
+        appState.mqttConnected = false;
+        updateConnectionStatusUI();
+      });
+    }
+  } catch (e) {
+    appState.mqttConnected = false;
+    updateConnectionStatusUI();
+  }
+}
 
       // =========================================================
       // ۵. ورود به کلاس (مهمان و استاد) و خروج
@@ -1917,6 +1969,74 @@
             nameInput?.focus();
             return;
           }
+          
+async function joinServerRoom(teacherPin = '') {
+  const socket = appState.socket;
+
+  if (!socket) {
+    throw new Error('اتصال سرور راه‌اندازی نشده است.');
+  }
+
+  // منتظر اتصال سرور می‌مانیم
+  if (!socket.connected) {
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('ارتباط با سرور برقرار نشد.'));
+      }, 15000);
+
+      const cleanup = () => {
+        clearTimeout(timeout);
+        socket.off('connect', onConnect);
+        socket.off('connect_error', onError);
+      };
+
+      const onConnect = () => {
+        cleanup();
+        resolve();
+      };
+
+      const onError = () => {
+        cleanup();
+        reject(new Error('خطا در اتصال به سرور.'));
+      };
+
+      socket.once('connect', onConnect);
+      socket.once('connect_error', onError);
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    socket.emit('room:join', {
+      roomCode: appState.currentCode,
+      user: {
+        name: appState.userName,
+        role: appState.role
+      },
+      teacherPin: teacherPin
+    }, (result) => {
+      if (!result || !result.ok) {
+        reject(new Error(result?.error || 'ورود به کلاس ناموفق بود.'));
+        return;
+      }
+
+      // ثبت اعضایی که از قبل داخل کلاس هستند
+      (result.peers || []).forEach(peer => {
+        if (!peer.socketId || !peer.user) return;
+
+        appState.participants[peer.socketId] = {
+          ...peer.user,
+          userId: peer.socketId,
+          lastSeen: Date.now()
+        };
+      });
+
+      renderParticipantsUI();
+      resolve(result);
+    });
+  });
+}
+
           enterLiveClassroom(name, 'guest');
         });
 
