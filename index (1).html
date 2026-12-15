@@ -1,0 +1,2129 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>دانش‌روم | نسخه ارتقایافته</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#0b1020',
+              panel: '#121a2d',
+              panel2: '#18233a',
+              line: '#26334d',
+              blue: '#648cff',
+              cyan: '#45d6cf',
+              red: '#ff657a',
+              amber: '#ffb84d',
+              emerald: '#34d399',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 85% 0%, #17264a 0%, transparent 42%), #0b1020;
+      color: #eef3ff;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1020;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3b5b;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d527c;
+    }
+    .laser-dot {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      background: #ff3b5c;
+      border-radius: 50%;
+      box-shadow: 0 0 14px 4px rgba(255, 59, 92, 0.9);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: left 0.04s linear, top 0.04s linear;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- جعبه اعلان‌های غیرمسدودکننده -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <!-- ========================================================= -->
+  <!-- بخش اول: لابی لینک کوتاه و ورود به کلاس -->
+  <!-- ========================================================= -->
+  <div id="lobbyView" class="flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- نوار بالایی لابی -->
+    <header class="flex items-center justify-between gap-3 flex-wrap mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#648cff] to-[#45d6cf] grid place-items-center text-[#071326] font-black text-xl shadow-lg shadow-blue-500/20">
+          د
+        </div>
+        <div>
+          <div class="text-xl sm:text-2xl font-extrabold flex items-center gap-2">
+            دانش‌روم
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#45d6cf]/15 text-[#45d6cf] border border-[#45d6cf]/30">کلاس آنلاین</span>
+          </div>
+          <div class="text-xs text-[#9ba9c3]">سامانه آموزش زنده و تعاملی شبیه فنوتک و اسکای‌روم</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <!-- نشان وضعیت اتصال زنده -->
+        <div id="liveStatusPill" class="flex items-center gap-2 text-xs bg-[#121a2d] border border-[#26334d] px-3.5 py-2 rounded-xl text-[#c7d3ec]">
+          <span id="liveStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="liveStatusText">اتصال همگام‌سازی فعال است</span>
+        </div>
+
+        <!-- دکمه ساخت لینک کوتاه جدید -->
+        <button id="openCreateLinkModalBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] text-[#071326] font-extrabold text-xs sm:text-sm hover:opacity-95 transition shadow-lg shadow-cyan-500/15">
+          ＋ ساخت لینک کوتاه جدید
+        </button>
+      </div>
+    </header>
+
+    <!-- محتوای اصلی لابی -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start my-auto">
+      <!-- کارت اطلاعات کلاس فعلی و لینک کوتاه (ستون راست) -->
+      <div class="lg:col-span-6 space-y-5">
+        <div class="bg-[#121a2d] border border-[#26334d] rounded-3xl p-6 space-y-5 shadow-xl">
+          <div class="flex items-start justify-between gap-3 border-b border-[#26334d] pb-4">
+            <div>
+              <div class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full mb-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="lobbyClassStatusText">کلاس آماده برگزاری است</span>
+              </div>
+              <h1 id="lobbyClassTitle" class="text-2xl sm:text-3xl font-black text-white">دهم ریاضی ۱</h1>
+              <p class="text-xs text-[#9ba9c3] mt-1">کلاس آنلاین تعاملی با تخته سفید هم‌زمان، ارائه اسلاید، چت و نظرسنجی</p>
+            </div>
+            <div class="text-left shrink-0">
+              <div class="text-[11px] text-[#9ba9c3] mb-1">کد کوتاه</div>
+              <div id="lobbyShortCodeBadge" dir="ltr" class="font-mono text-sm font-black px-3 py-1.5 rounded-xl bg-[#0b1324] border border-[#344563] text-[#45d6cf]">
+                3dvvq
+              </div>
+            </div>
+          </div>
+
+          <!-- باکس لینک کوتاه و دکمه کپی -->
+          <div class="space-y-2">
+            <label for="shortLinkDisplayInput" class="block text-xs font-bold text-[#c7d3ec]">لینک کوتاه اختصاصی کلاس</label>
+            <div class="flex gap-2">
+              <input id="shortLinkDisplayInput" type="text" readonly dir="ltr"
+                class="flex-1 bg-[#0b1324] border border-[#2c3a56] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono text-[#eef3ff] outline-none select-all" />
+              <button id="copyLobbyLinkBtn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs sm:text-sm font-bold text-white transition shrink-0">
+                📋 کپی لینک
+              </button>
+            </div>
+          </div>
+
+          <!-- سوییچ سریع بین لینک‌های کوتاه موجود -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#9ba9c3]">کلاس‌های فعال و لینک‌های کوتاه:</span>
+              <span class="text-[11px] text-[#72819d]">کلیک برای تغییر کلاس</span>
+            </div>
+            <div id="presetLinksList" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- کارت‌های ویژگی‌های سریع -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-[#10182a] border border-[#26334d]">
+            <div class="text-xl mb-1">🎨</div>
+            <div class="text-xs font-bold">تخته هوشمند</div>
+            <div class="text-[11px] text-[#9ba9c3] mt-0.5">قلم، اشکال، لیزر و قفل</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#10182a] border border-[#26334d]">
+            <div class="text-xl mb-1">🖥️</div>
+            <div class="text-xs font-bold">اسلاید و صفحه</div>
+            <div class="text-[11px] text-[#9ba9c3] mt-0.5">اشتراک صفحه و تصویر</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-[#10182a] border border-[#26334d]">
+            <div class="text-xl mb-1">📊</div>
+            <div class="text-xs font-bold">نظرسنجی زنده</div>
+            <div class="text-[11px] text-[#9ba9c3] mt-0.5">رأی‌گیری درصدی لحظه‌ای</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- کارت ورود مهمان یا استاد (ستون چپ) -->
+      <div class="lg:col-span-6">
+        <div class="bg-[#121a2d] border border-[#26334d] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
+          <!-- دو تب ورود: مهمان و استاد -->
+          <div class="grid grid-cols-2 bg-[#0b1324] p-1.5 rounded-2xl border border-[#26334d] gap-1.5">
+            <button id="tabGuestEntryBtn" type="button"
+              class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#648cff] text-white transition">
+              🧑‍🎓 ورود مهمان (دانش‌آموز)
+            </button>
+            <button id="tabTeacherEntryBtn" type="button"
+              class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-[#9ba9c3] hover:text-white transition">
+              👨‍🏫 ورود استاد / مدیر
+            </button>
+          </div>
+
+          <!-- فرم ورود مهمان -->
+          <form id="guestEntryForm" class="space-y-4">
+            <div>
+              <label for="guestNameInput" class="block text-xs font-bold text-[#c7d3ec] mb-2">نام و نام خانوادگی</label>
+              <input id="guestNameInput" type="text" maxlength="36" placeholder="مثلاً: سارا محمدی"
+                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#648cff] rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+            </div>
+            <button id="enterAsGuestBtn" type="submit"
+              class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-gradient-to-l from-[#648cff] to-[#7c70ef] hover:opacity-95 text-white shadow-lg shadow-indigo-500/25 transition">
+              ورود به کلاس به عنوان مهمان
+            </button>
+          </form>
+
+          <!-- فرم ورود استاد / مدیر -->
+          <form id="teacherEntryForm" class="hidden space-y-4">
+            <div>
+              <label for="teacherNameInput" class="block text-xs font-bold text-[#c7d3ec] mb-2">نام استاد / مدرس</label>
+              <input id="teacherNameInput" type="text" maxlength="36" placeholder="مثلاً: استاد حسینی"
+                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="teacherPinInput" class="text-xs font-bold text-[#c7d3ec]">رمز مدیریت کلاس (PIN)</label>
+                <button id="fillDemoPinBtn" type="button"
+                  class="text-[11px] text-[#45d6cf] hover:underline font-bold">
+                  پر کردن رمز پیش‌فرض (1234)
+                </button>
+              </div>
+              <input id="teacherPinInput" type="password" maxlength="16" dir="ltr" placeholder="رمز استاد را وارد کنید"
+                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white font-mono text-center tracking-widest outline-none transition" />
+            </div>
+            <button id="enterAsTeacherBtn" type="submit"
+              class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-gradient-to-l from-[#45d6cf] to-[#34d399] hover:opacity-95 text-[#071326] shadow-lg shadow-emerald-500/20 transition">
+              ورود به کلاس با دسترسی استاد
+            </button>
+          </form>
+
+          <div class="pt-2 border-t border-[#26334d] text-[11px] text-[#9ba9c3] leading-relaxed">
+            راهنما: دانش‌آموزان فقط با وارد کردن نام وارد می‌شوند و استاد با رمز مدیریت به کنترل‌های قفل تخته، قفل چت، مدیریت حاضرین و نظرسنجی زنده دسترسی دارد.
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="text-center text-xs text-[#72819d] pt-6">
+      دانش‌روم · پلتفرم آموزش مجازی هم‌زمان · ۱۴۰۵
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- مودال ساخت لینک کوتاه جدید -->
+  <!-- ========================================================= -->
+  <div id="createLinkModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm grid place-items-center p-4">
+    <div class="bg-[#121a2d] border border-[#344563] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#26334d] pb-3">
+        <h2 class="text-base font-extrabold text-white">＋ ساخت لینک کوتاه جدید</h2>
+        <button id="closeCreateLinkModalBtn" type="button"
+          class="px-2.5 py-1 rounded-lg bg-[#18233a] hover:bg-[#243454] text-xs font-bold text-[#c7d3ec]">
+          بستن ✕
+        </button>
+      </div>
+
+      <form id="createShortLinkForm" class="space-y-3.5">
+        <div>
+          <label for="newClassTitleInput" class="block text-xs font-bold text-[#c7d3ec] mb-1.5">عنوان کلاس</label>
+          <input id="newClassTitleInput" type="text" maxlength="45" placeholder="مثلاً: فیزیک دهم - فصل حرکت"
+            class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#648cff] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="newShortCodeInput" class="text-xs font-bold text-[#c7d3ec]">کد کوتاه ۵ کاراکتری</label>
+            <button id="randomCodeBtn" type="button" class="text-[11px] text-[#45d6cf] hover:underline font-bold">
+              تولید تصادفی
+            </button>
+          </div>
+          <input id="newShortCodeInput" type="text" maxlength="5" dir="ltr" placeholder="مثلاً: ph10a"
+            class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#648cff] rounded-xl px-3.5 py-2.5 text-sm font-mono text-white text-center tracking-widest outline-none" />
+        </div>
+
+        <div>
+          <label for="newTeacherPinInput" class="block text-xs font-bold text-[#c7d3ec] mb-1.5">رمز استاد (PIN)</label>
+          <input id="newTeacherPinInput" type="text" maxlength="16" dir="ltr" value="1234"
+            class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-3.5 py-2.5 text-sm font-mono text-white text-center outline-none" />
+        </div>
+
+        <button id="submitNewShortLinkBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] text-[#071326] font-extrabold text-sm hover:opacity-95 transition">
+          ایجاد و فعال‌سازی لینک کوتاه
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- پیش‌نمایش محلی دوربین؛ تصویر فقط روی همین دستگاه نمایش داده می‌شود -->
+  <div id="localMediaCard" class="hidden fixed bottom-5 left-5 z-40 w-44 sm:w-56 rounded-2xl overflow-hidden border border-[#344563] bg-[#121a2d] shadow-2xl">
+    <video id="localMediaVideo" autoplay muted playsinline class="w-full aspect-video object-cover bg-black"></video>
+    <div class="px-3 py-2 text-[11px] text-[#c7d3ec] flex items-center justify-between gap-2">
+      <span id="localMediaStatus">پیش‌نمایش دستگاه شما</span>
+      <button id="mediaStopBtn" type="button" class="text-[#ff8292] font-bold">خاموش‌کردن</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- بخش دوم: محیط کلاس آنلاین زنده -->
+  <!-- ========================================================= -->
+  <div id="classroomView" class="hidden h-screen flex flex-col bg-[#080d1a] overflow-hidden">
+    <!-- نوار بالایی کلاس -->
+    <header class="h-14 sm:h-16 bg-[#121a2d] border-b border-[#26334d] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#648cff] to-[#45d6cf] grid place-items-center text-[#071326] font-black text-base shrink-0">
+          د
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="roomHeaderTitle" class="text-sm sm:text-base font-extrabold truncate">دهم ریاضی ۱</h1>
+            <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> زنده
+            </span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-[#9ba9c3]">
+            <span>کد:</span>
+            <span id="roomHeaderCode" dir="ltr" class="font-mono font-bold text-[#45d6cf]">3dvvq</span>
+            <span>•</span>
+            <span id="roomUserRoleBadge" class="text-[#c7d3ec] font-bold">مهمان</span>
+            <span class="hidden md:inline">•</span>
+            <span id="roomParticipantsCountTop" class="hidden md:inline text-[#9ba9c3]">۱ حاضر</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+        <div id="roomLivePill" class="hidden xl:flex items-center gap-1.5 text-[11px] bg-[#0b1324] border border-[#26334d] px-3 py-1.5 rounded-xl text-[#c7d3ec]">
+          <span id="roomLiveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="roomLiveText">آنلاین</span>
+        </div>
+        <button id="mediaStartBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-bold text-white transition">
+          🎥 روشن‌کردن دوربین و میکروفون
+        </button>
+        <button id="micToggleBtn" type="button" disabled
+          class="px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-xs font-bold text-white transition opacity-50">
+          🎙️ قطع میکروفون
+        </button>
+        <button id="cameraToggleBtn" type="button" disabled
+          class="px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-xs font-bold text-white transition opacity-50">
+          📷 خاموش‌کردن دوربین
+        </button>
+        <button id="roomCopyLinkBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-bold text-white transition">
+          🔗 کپی لینک
+        </button>
+        <button id="leaveClassroomBtn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-[#ff657a]/15 hover:bg-[#ff657a] text-[#ff657a] hover:text-white border border-[#ff657a]/40 text-xs font-extrabold transition">
+          خروج از کلاس
+        </button>
+      </div>
+    </header>
+
+    <!-- بدنه اصلی کلاس -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+      <!-- صحنه اصلی (چپ/راست بسته به RTL) -->
+      <section class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#0b1020]">
+        <!-- نوار تب‌های صحنه اصلی -->
+        <div class="bg-[#10182a] border-b border-[#26334d] px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <div class="flex items-center gap-1.5 bg-[#0b1324] p-1 rounded-xl border border-[#26334d]">
+            <button id="stageTabWhiteboardBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition">
+              🎨 تخته سفید هوشمند
+            </button>
+            <button id="stageTabSlideBtn" type="button"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition">
+              🖥️ ارائه اسلاید و صفحه
+            </button>
+          </div>
+
+          <div id="boardLockBanner" class="hidden text-xs font-bold text-[#ffb84d] bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-xl">
+            🔒 تخته سفید توسط استاد قفل شده است
+          </div>
+        </div>
+
+        <!-- ۱. پنل تخته سفید هوشمند -->
+        <div id="whiteboardPanel" class="flex-1 flex flex-col min-h-0">
+          <!-- نوار ابزار تخته سفید -->
+          <div class="bg-[#121a2d] border-b border-[#26334d] px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="toolPenBtn" type="button" data-tool="pen"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#648cff] text-white text-xs font-bold">✏️ قلم</button>
+              <button id="toolHighlighterBtn" type="button" data-tool="highlighter"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">🖍️ ماژیک</button>
+              <button id="toolLineBtn" type="button" data-tool="line"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">📏 خط</button>
+              <button id="toolRectBtn" type="button" data-tool="rect"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">⬜ مستطیل</button>
+              <button id="toolCircleBtn" type="button" data-tool="circle"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">⭕ دایره</button>
+              <button id="toolTextBtn" type="button" data-tool="text"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">🔤 متن</button>
+              <button id="toolLaserBtn" type="button" data-tool="laser"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">🔴 لیزر</button>
+              <button id="toolEraserBtn" type="button" data-tool="eraser"
+                class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold">🧽 پاک‌کن</button>
+
+              <div class="h-5 w-[1px] bg-[#26334d] mx-1"></div>
+
+              <!-- انتخاب رنگ -->
+              <input id="boardColorPicker" type="color" value="#eef3ff" title="انتخاب رنگ"
+                class="w-7 h-7 rounded-lg bg-transparent border border-[#344563] cursor-pointer" />
+
+              <!-- ضخامت قلم -->
+              <select id="boardStrokeWidthSelect" title="ضخامت قلم"
+                class="bg-[#0b1324] border border-[#2c3a56] rounded-lg px-2 py-1 text-xs text-white outline-none">
+                <option value="2">نازک</option>
+                <option value="4" selected>متوسط</option>
+                <option value="8">ضخیم</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="undoBoardBtn" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-[#18233a] hover:bg-[#243454] text-xs font-bold text-[#c7d3ec]">
+                ↩️ بازگشت
+              </button>
+              <button id="clearBoardBtn" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-[#ff657a]/15 hover:bg-[#ff657a]/30 text-xs font-bold text-[#ff657a]">
+                🗑️ پاک کردن
+              </button>
+              <button id="toggleBoardLockBtn" type="button"
+                class="hidden px-2.5 py-1.5 rounded-lg bg-[#ffb84d]/15 hover:bg-[#ffb84d]/25 border border-[#ffb84d]/40 text-xs font-bold text-[#ffb84d]">
+                🔒 قفل تخته
+              </button>
+            </div>
+          </div>
+
+          <!-- محیط بوم تخته سفید -->
+          <div id="whiteboardCanvasWrap" class="flex-1 relative bg-[#0f172a] overflow-hidden select-none">
+            <div class="absolute inset-0 opacity-20 pointer-events-none"
+              style="background-image: radial-gradient(#648cff 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <canvas id="whiteboardCanvas" class="block w-full h-full touch-none cursor-crosshair"></canvas>
+            <div id="remoteLaserPointer" class="laser-dot hidden"></div>
+          </div>
+        </div>
+
+        <!-- ۲. پنل ارائه اسلاید و صفحه -->
+        <div id="slideSharePanel" class="hidden flex-1 flex flex-col min-h-0 p-3 sm:p-5 overflow-y-auto">
+          <div class="flex-1 rounded-2xl border border-[#26334d] bg-[#121a2d] flex flex-col overflow-hidden">
+            <div class="px-4 py-2.5 bg-[#18233a] border-b border-[#26334d] flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <button id="startScreenShareBtn" type="button"
+                  class="px-3 py-1.5 rounded-xl bg-[#648cff] hover:bg-[#5277e8] text-white text-xs font-bold transition">
+                  🖥️ اشتراک صفحه‌نمایش
+                </button>
+                <label class="px-3 py-1.5 rounded-xl bg-[#0b1324] hover:bg-[#15223d] border border-[#344563] text-xs font-bold text-white cursor-pointer transition">
+                  🖼️ بارگذاری اسلاید / تصویر
+                  <input id="uploadSlideFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+
+              <!-- تعویض اسلایدهای آماده و بارگذاری‌شده -->
+              <div id="slideSwitcherBar" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+
+            <div class="flex-1 relative grid place-items-center bg-[#090e1c] p-4 min-h-[260px]">
+              <video id="screenShareVideo" autoplay playsinline controls class="hidden max-w-full max-h-full rounded-xl border border-[#26334d]"></video>
+              <img id="slideDisplayImg" alt="اسلاید آموزشی" class="max-w-full max-h-full object-contain rounded-xl shadow-2xl" />
+              <div id="screenFallbackMessage" class="hidden text-center max-w-md space-y-2 p-4 rounded-2xl bg-[#121a2d]/95 border border-[#ffb84d]/40">
+                <div class="text-sm font-extrabold text-[#ffb84d]">امکان اشتراک صفحه‌نمایش در این محیط فراهم نشد</div>
+                <p class="text-xs text-[#c7d3ec] leading-relaxed">
+                  مرورگر یا محیط نمایش ممکن است اشتراک صفحه را محدود کرده باشد. می‌توانید از «بارگذاری اسلاید / تصویر» یا دکمه‌های تعویض اسلاید استفاده کنید.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- سایدبار راست: گفت‌وگو، حاضرین، نظرسنجی -->
+      <aside class="w-full lg:w-[370px] xl:w-[400px] h-[46vh] lg:h-auto bg-[#121a2d] border-t lg:border-t-0 lg:border-r border-[#26334d] flex flex-col shrink-0">
+        <!-- تب‌های سایدبار -->
+        <div class="grid grid-cols-3 bg-[#0e1526] border-b border-[#26334d] p-1.5 gap-1 shrink-0">
+          <button id="sidebarTabChatBtn" type="button"
+            class="py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition">
+            💬 گفت‌وگو
+          </button>
+          <button id="sidebarTabUsersBtn" type="button"
+            class="py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition">
+            👥 حاضرین (<span id="sidebarUsersCount">1</span>)
+          </button>
+          <button id="sidebarTabPollBtn" type="button"
+            class="py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition relative">
+            📊 نظرسنجی
+            <span id="pollBadgeDot" class="hidden w-2 h-2 rounded-full bg-[#ff657a] inline-block mr-1"></span>
+          </button>
+        </div>
+
+        <!-- ۱. تب گفت‌وگو -->
+        <div id="sidebarChatPanel" class="flex-1 flex flex-col min-h-0">
+          <div class="px-3 py-2 bg-[#0f172a] border-b border-[#26334d] flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-emoji="👏" class="quick-emoji-btn hover:scale-125 transition text-base">👏</button>
+              <button type="button" data-emoji="👍" class="quick-emoji-btn hover:scale-125 transition text-base">👍</button>
+              <button type="button" data-emoji="❤️" class="quick-emoji-btn hover:scale-125 transition text-base">❤️</button>
+              <button type="button" data-emoji="❓" class="quick-emoji-btn hover:scale-125 transition text-base">❓</button>
+              <button type="button" data-emoji="🎉" class="quick-emoji-btn hover:scale-125 transition text-base">🎉</button>
+            </div>
+            <button id="toggleChatLockBtn" type="button"
+              class="hidden px-2.5 py-1 rounded-lg bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-[11px] font-bold text-[#ffb84d]">
+              🔒 قفل چت
+            </button>
+          </div>
+
+          <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
+
+          <div id="chatLockedNotice" class="hidden px-3 py-2 bg-amber-500/15 border-t border-amber-500/30 text-center text-xs font-bold text-[#ffb84d]">
+            گفت‌وگوی کلاسی توسط استاد قفل شده است.
+          </div>
+
+          <form id="chatSendForm" class="p-2.5 bg-[#0b1324] border-t border-[#26334d] flex gap-2 shrink-0">
+            <input id="chatMessageInput" type="text" maxlength="300" placeholder="پیام خود را بنویسید..."
+              class="flex-1 bg-[#121a2d] border border-[#2c3a56] focus:border-[#648cff] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none" />
+            <button id="chatSendBtn" type="submit"
+              class="px-4 py-2.5 rounded-xl bg-[#648cff] hover:bg-[#5277e8] text-white font-bold text-xs sm:text-sm transition shrink-0">
+              ارسال
+            </button>
+          </form>
+        </div>
+
+        <!-- ۲. تب حاضرین -->
+        <div id="sidebarUsersPanel" class="hidden flex-1 flex flex-col min-h-0 p-3.5 space-y-3 overflow-y-auto">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#26334d]">
+            <span class="text-xs font-bold text-[#c7d3ec]">لیست حاضرین کلاس</span>
+            <button id="raiseHandToggleBtn" type="button"
+              class="px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition">
+              ✋ بالا بردن دست
+            </button>
+          </div>
+          <div id="participantsListContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- ۳. تب نظرسنجی -->
+        <div id="sidebarPollPanel" class="hidden flex-1 overflow-y-auto p-3.5 space-y-4">
+          <!-- فرم ساخت نظرسنجی (مخصوص استاد) -->
+          <form id="createPollForm" class="hidden bg-[#0b1324] border border-[#26334d] rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-extrabold text-[#45d6cf]">➕ ساخت نظرسنجی زنده</div>
+            <input id="pollQuestionInput" type="text" maxlength="120" placeholder="سوال نظرسنجی..."
+              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <input id="pollOption1Input" type="text" maxlength="60" placeholder="گزینه ۱"
+              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+            <input id="pollOption2Input" type="text" maxlength="60" placeholder="گزینه ۲"
+              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+            <input id="pollOption3Input" type="text" maxlength="60" placeholder="گزینه ۳ (اختیاری)"
+              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+            <button id="publishPollBtn" type="submit"
+              class="w-full py-2.5 rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] text-[#071326] font-extrabold text-xs hover:opacity-95 transition">
+              انتشار نظرسنجی برای کلاس
+            </button>
+          </form>
+
+          <div id="pollDisplayContainer" class="space-y-3">
+            <div class="text-center text-xs text-[#9ba9c3] bg-[#0b1324] border border-[#26334d] rounded-2xl p-6">
+              هنوز نظرسنجی فعالی در این کلاس منتشر نشده است.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- کتابخانه سبک MQTT برای همگام‌سازی بین دستگاه‌ها (با محافظت کامل در صورت عدم دسترسی) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // ۱. وضعیت مرکزی برنامه و کلاس‌های پیش‌فرض
+      // =========================================================
+      const DEFAULT_CLASSES = {
+        '3dvvq': {
+          code: '3dvvq',
+          title: 'دهم ریاضی ۱',
+          pin: '1234',
+          isLive: true
+        },
+        'ph11b': {
+          code: 'ph11b',
+          title: 'فیزیک یازدهم تجربی',
+          pin: '1234',
+          isLive: true
+        },
+        'ch12c': {
+          code: 'ch12c',
+          title: 'شیمی دوازدهم کنکور',
+          pin: '1234',
+          isLive: true
+        }
+      };
+
+      const DEFAULT_SLIDES = [
+        {
+          id: 'slide-1',
+          title: 'اسلاید ۱: تابع و دامنه',
+          url: 'https://placehold.co/960x540/121a2d/648cff?text=DaneshRoom+%7C+10th+Math+Slide+1'
+        },
+        {
+          id: 'slide-2',
+          title: 'اسلاید ۲: حل تمرین معادلات',
+          url: 'https://placehold.co/960x540/16223b/45d6cf?text=DaneshRoom+%7C+10th+Math+Slide+2'
+        }
+      ];
+
+      const appState = {
+        classes: JSON.parse(JSON.stringify(DEFAULT_CLASSES)),
+        currentCode: '3dvvq',
+        userId: 'u_' + Math.random().toString(36).slice(2, 10),
+        userName: '',
+        role: 'guest', // 'guest' | 'teacher'
+        inClass: false,
+        stageTab: 'whiteboard', // 'whiteboard' | 'slide'
+        sidebarTab: 'chat', // 'chat' | 'users' | 'poll'
+        // تخته سفید
+        tool: 'pen',
+        color: '#eef3ff',
+        strokeWidth: 4,
+        boardLocked: false,
+        strokes: [],
+        isDrawing: false,
+        startNorm: { x: 0, y: 0 },
+        currentPoints: [],
+        boardSnapshot: null,
+        lastLaserTime: 0,
+        // اسلاید و اشتراک صفحه
+        slides: JSON.parse(JSON.stringify(DEFAULT_SLIDES)),
+        activeSlideId: 'slide-1',
+        screenStream: null,
+        localMediaStream: null,
+        micEnabled: true,
+        cameraEnabled: true,
+        // چت و حاضرین و نظرسنجی
+        chatLocked: false,
+        messages: [],
+        participants: {},
+        handRaised: false,
+        poll: null,
+        // همگام‌سازی زنده
+        channel: null,
+        mqttClient: null,
+        mqttConnected: false,
+        heartbeatTimer: null
+      };
+
+      // =========================================================
+      // ۲. ابزارهای کمکی امن (Toast، کپی، XSS Guard)
+      // =========================================================
+      function showToast(message, type = 'info') {
+        try {
+          const box = document.getElementById('toastBox');
+          if (!box) return;
+          const palette = {
+            info: 'bg-[#18233a] border-[#648cff] text-white',
+            success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+            warn: 'bg-amber-950/95 border-amber-400 text-amber-100',
+            error: 'bg-rose-950/95 border-rose-400 text-rose-100'
+          };
+          const el = document.createElement('div');
+          el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 ${palette[type] || palette.info}`;
+          el.textContent = String(message || '');
+          box.appendChild(el);
+          setTimeout(() => {
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 250);
+          }, 3200);
+        } catch (e) {
+          // خطای اعلان نباید برنامه را متوقف کند
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function copyToClipboardSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('لینک کوتاه در کلیپ‌بورد کپی شد ✓', 'success');
+        } catch (e) {
+          showToast('امکان کپی خودکار وجود ندارد؛ لینک را دستی کپی کنید.', 'warn');
+        }
+      }
+
+      function getShortLinkUrl(code) {
+        const cleanCode = (code || '3dvvq').toLowerCase();
+        const base = `${window.location.origin}${window.location.pathname}`;
+        return `${base}#/${cleanCode}`;
+      }
+
+      function updateConnectionStatusUI() {
+        const dot = document.getElementById('liveStatusDot');
+        const txt = document.getElementById('liveStatusText');
+        const rDot = document.getElementById('roomLiveDot');
+        const rTxt = document.getElementById('roomLiveText');
+
+        const label = appState.mqttConnected
+          ? 'آنلاین (BroadcastChannel + MQTT)'
+          : 'آنلاین محلی / همگام‌سازی آماده';
+
+        if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${appState.mqttConnected ? 'bg-emerald-400' : 'bg-[#45d6cf]'}`;
+        if (txt) txt.textContent = label;
+        if (rDot) rDot.className = `w-2 h-2 rounded-full ${appState.mqttConnected ? 'bg-emerald-400' : 'bg-[#45d6cf]'}`;
+        if (rTxt) rTxt.textContent = appState.mqttConnected ? 'متصل به شبکه زنده' : 'همگام‌سازی فعال';
+      }
+
+      // =========================================================
+      // ۳. مدیریت Hash Routing و لابی لینک کوتاه
+      // =========================================================
+      function parseCodeFromHash() {
+        const h = (window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+        if (/^[a-z0-9]{5}$/.test(h)) {
+          return h;
+        }
+        return '3dvvq';
+      }
+
+      function setHashCode(code) {
+        const clean = String(code || '3dvvq').toLowerCase().slice(0, 5);
+        appState.currentCode = clean;
+        if (!appState.classes[clean]) {
+          appState.classes[clean] = {
+            code: clean,
+            title: `کلاس آنلاین (${clean})`,
+            pin: '1234',
+            isLive: true
+          };
+        }
+        const targetHash = `#/${clean}`;
+        if (window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+        renderLobbyUI();
+        renderClassroomHeaderUI();
+      }
+
+      function renderLobbyUI() {
+        const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
+        const titleEl = document.getElementById('lobbyClassTitle');
+        const codeBadge = document.getElementById('lobbyShortCodeBadge');
+        const linkInput = document.getElementById('shortLinkDisplayInput');
+        const statusText = document.getElementById('lobbyClassStatusText');
+        const listEl = document.getElementById('presetLinksList');
+
+        if (titleEl) titleEl.textContent = cls.title;
+        if (codeBadge) codeBadge.textContent = cls.code;
+        if (linkInput) linkInput.value = getShortLinkUrl(cls.code);
+        if (statusText) statusText.textContent = cls.isLive ? 'کلاس آنلاین و آماده ورود است' : 'در انتظار شروع استاد';
+
+        if (listEl) {
+          listEl.innerHTML = Object.values(appState.classes).map(item => {
+            const active = item.code === appState.currentCode;
+            return `
+              <button type="button" data-switch-code="${escapeHtml(item.code)}"
+                class="preset-link-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                  active
+                    ? 'bg-[#648cff]/20 border-[#648cff] text-white'
+                    : 'bg-[#0b1324] border-[#26334d] text-[#9ba9c3] hover:text-white'
+                }">
+                ${escapeHtml(item.title)} <span dir="ltr" class="font-mono text-[11px] text-[#45d6cf]">#/${escapeHtml(item.code)}</span>
+              </button>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('.preset-link-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const targetCode = btn.getAttribute('data-switch-code');
+              if (targetCode) {
+                setHashCode(targetCode);
+                showToast(`به کلاس «${appState.classes[targetCode]?.title || targetCode}» منتقل شدید.`, 'info');
+              }
+            });
+          });
+        }
+      }
+
+      // =========================================================
+      // ۴. همگام‌سازی زنده (BroadcastChannel + MQTT با محافظت کامل)
+      // =========================================================
+      function broadcastEvent(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        const envelope = {
+          ...payload,
+          roomCode: appState.currentCode,
+          senderId: appState.userId,
+          ts: Date.now()
+        };
+
+        try {
+          if (appState.channel) {
+            appState.channel.postMessage(envelope);
+          }
+        } catch (e) {}
+
+        try {
+          if (appState.mqttClient && appState.mqttClient.connected) {
+            const topic = `daneshroom/v1/room/${appState.currentCode}`;
+            appState.mqttClient.publish(topic, JSON.stringify(envelope), { qos: 0 });
+          }
+        } catch (e) {}
+      }
+
+      function handleIncomingEvent(msg) {
+        if (!msg || !msg.type || msg.senderId === appState.userId) return;
+        if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
+
+        switch (msg.type) {
+          case 'class-meta':
+            if (msg.title) {
+              appState.classes[appState.currentCode] = {
+                ...(appState.classes[appState.currentCode] || {}),
+                code: appState.currentCode,
+                title: msg.title,
+                isLive: true
+              };
+              renderLobbyUI();
+              renderClassroomHeaderUI();
+            }
+            break;
+
+          case 'presence':
+            if (msg.user) {
+              appState.participants[msg.user.userId] = {
+                ...msg.user,
+                lastSeen: Date.now()
+              };
+              renderParticipantsUI();
+            }
+            break;
+
+          case 'leave':
+            if (msg.userId && appState.participants[msg.userId]) {
+              delete appState.participants[msg.userId];
+              renderParticipantsUI();
+            }
+            break;
+
+          case 'chat':
+            if (msg.message) {
+              appState.messages.push(msg.message);
+              renderChatUI();
+            }
+            break;
+
+          case 'chat-lock':
+            appState.chatLocked = Boolean(msg.locked);
+            updateChatLockUI();
+            break;
+
+          case 'board-stroke':
+            if (msg.stroke) {
+              appState.strokes.push(msg.stroke);
+              redrawWhiteboard();
+            }
+            break;
+
+          case 'board-undo':
+            if (appState.strokes.length > 0) {
+              appState.strokes.pop();
+              redrawWhiteboard();
+            }
+            break;
+
+          case 'board-clear':
+            appState.strokes = [];
+            redrawWhiteboard();
+            break;
+
+          case 'board-lock':
+            appState.boardLocked = Boolean(msg.locked);
+            updateBoardLockUI();
+            break;
+
+          case 'board-laser':
+            showRemoteLaser(msg.x, msg.y);
+            break;
+
+          case 'slide-select':
+            if (msg.slideId) {
+              appState.activeSlideId = msg.slideId;
+              renderSlideView();
+            }
+            break;
+
+          case 'slide-custom':
+            if (msg.slide) {
+              const exists = appState.slides.find(s => s.id === msg.slide.id);
+              if (!exists) appState.slides.push(msg.slide);
+              appState.activeSlideId = msg.slide.id;
+              renderSlideView();
+            }
+            break;
+
+          case 'poll-create':
+            if (msg.poll) {
+              appState.poll = msg.poll;
+              renderPollUI();
+              if (appState.sidebarTab !== 'poll') {
+                const dot = document.getElementById('pollBadgeDot');
+                if (dot) dot.classList.remove('hidden');
+              }
+            }
+            break;
+
+          case 'poll-vote':
+            if (appState.poll && msg.voterId && typeof msg.optionIndex === 'number') {
+              appState.poll.votes = appState.poll.votes || {};
+              appState.poll.votes[msg.voterId] = msg.optionIndex;
+              renderPollUI();
+            }
+            break;
+
+          case 'teacher-mute-user':
+            if (msg.targetUserId === appState.userId) {
+              showToast('استاد وضعیت میکروفون/دست شما را مدیریت کرد.', 'warn');
+            }
+            break;
+
+          case 'teacher-lower-hand':
+            if (msg.targetUserId === appState.userId) {
+              appState.handRaised = false;
+              updateRaiseHandButtonUI();
+              publishPresence();
+              showToast('دست شما توسط استاد پایین آورده شد.', 'info');
+            }
+            break;
+        }
+      }
+
+      function initRealtimeTransport() {
+        try {
+          if ('BroadcastChannel' in window) {
+            appState.channel = new BroadcastChannel('daneshroom_live_channel_v1');
+            appState.channel.onmessage = (ev) => handleIncomingEvent(ev.data);
+          }
+        } catch (e) {}
+
+        try {
+          if (typeof window.mqtt !== 'undefined') {
+            const client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+              clientId: 'dr_' + Math.random().toString(16).slice(2, 10),
+              clean: true,
+              reconnectPeriod: 4000,
+              connectTimeout: 5000
+            });
+            appState.mqttClient = client;
+
+            client.on('connect', () => {
+              appState.mqttConnected = true;
+              updateConnectionStatusUI();
+              try {
+                client.subscribe(`daneshroom/v1/room/+`, { qos: 0 });
+              } catch (e) {}
+            });
+
+            client.on('message', (_topic, payload) => {
+              try {
+                const parsed = JSON.parse(payload.toString());
+                handleIncomingEvent(parsed);
+              } catch (e) {}
+            });
+
+            client.on('close', () => {
+              appState.mqttConnected = false;
+              updateConnectionStatusUI();
+            });
+
+            client.on('error', () => {
+              appState.mqttConnected = false;
+              updateConnectionStatusUI();
+            });
+          }
+        } catch (e) {
+          appState.mqttConnected = false;
+          updateConnectionStatusUI();
+        }
+      }
+
+      function publishPresence() {
+        const me = {
+          userId: appState.userId,
+          name: appState.userName || 'کاربر',
+          role: appState.role,
+          handRaised: appState.handRaised,
+          lastSeen: Date.now()
+        };
+        appState.participants[appState.userId] = me;
+        renderParticipantsUI();
+        broadcastEvent({ type: 'presence', user: me });
+      }
+
+      // =========================================================
+      // ۵. ورود به کلاس (مهمان و استاد) و خروج
+      // =========================================================
+      function switchEntryTab(mode) {
+        const guestBtn = document.getElementById('tabGuestEntryBtn');
+        const teacherBtn = document.getElementById('tabTeacherEntryBtn');
+        const guestForm = document.getElementById('guestEntryForm');
+        const teacherForm = document.getElementById('teacherEntryForm');
+
+        if (mode === 'guest') {
+          guestBtn.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#648cff] text-white transition';
+          teacherBtn.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-[#9ba9c3] hover:text-white transition';
+          guestForm.classList.remove('hidden');
+          teacherForm.classList.add('hidden');
+        } else {
+          teacherBtn.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#45d6cf] text-[#071326] transition';
+          guestBtn.className = 'py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-[#9ba9c3] hover:text-white transition';
+          teacherForm.classList.remove('hidden');
+          guestForm.classList.add('hidden');
+        }
+      }
+
+      function enterLiveClassroom(name, role) {
+        appState.userName = name.trim();
+        appState.role = role;
+        appState.inClass = true;
+        appState.handRaised = false;
+
+        const lobby = document.getElementById('lobbyView');
+        const room = document.getElementById('classroomView');
+        if (lobby) lobby.classList.add('hidden');
+        if (room) room.classList.remove('hidden');
+
+        renderClassroomHeaderUI();
+        updateTeacherControlsVisibility();
+        updateBoardLockUI();
+        updateChatLockUI();
+        updateRaiseHandButtonUI();
+        renderParticipantsUI();
+        renderChatUI();
+        renderPollUI();
+        renderSlideView();
+
+        resizeWhiteboardCanvas();
+        publishPresence();
+
+        if (role === 'teacher') {
+          const cls = appState.classes[appState.currentCode];
+          broadcastEvent({ type: 'class-meta', title: cls?.title || 'کلاس آنلاین' });
+        }
+
+        if (!appState.heartbeatTimer) {
+          appState.heartbeatTimer = setInterval(() => {
+            if (appState.inClass) publishPresence();
+          }, 8000);
+        }
+
+        showToast(`خوش آمدید ${appState.userName}! وارد کلاس شدید.`, 'success');
+      }
+
+      function leaveLiveClassroom() {
+        stopLocalMedia();
+        appState.inClass = false;
+        broadcastEvent({ type: 'leave', userId: appState.userId });
+        delete appState.participants[appState.userId];
+
+        if (appState.screenStream) {
+          try {
+            appState.screenStream.getTracks().forEach(t => t.stop());
+          } catch (e) {}
+          appState.screenStream = null;
+        }
+
+        const vid = document.getElementById('screenShareVideo');
+        if (vid) {
+          vid.srcObject = null;
+          vid.classList.add('hidden');
+        }
+        const img = document.getElementById('slideDisplayImg');
+        if (img) img.classList.remove('hidden');
+
+        document.getElementById('classroomView').classList.add('hidden');
+        document.getElementById('lobbyView').classList.remove('hidden');
+        renderLobbyUI();
+        showToast('از کلاس خارج شدید.', 'info');
+      }
+
+      function renderClassroomHeaderUI() {
+        const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
+        const titleEl = document.getElementById('roomHeaderTitle');
+        const codeEl = document.getElementById('roomHeaderCode');
+        const roleEl = document.getElementById('roomUserRoleBadge');
+
+        if (titleEl) titleEl.textContent = cls.title;
+        if (codeEl) codeEl.textContent = cls.code;
+        if (roleEl) {
+          roleEl.textContent = appState.role === 'teacher' ? 'استاد / مدیر' : 'مهمان (دانش‌آموز)';
+        }
+      }
+
+      function updateTeacherControlsVisibility() {
+        const isTeacher = appState.role === 'teacher';
+        const lockBoardBtn = document.getElementById('toggleBoardLockBtn');
+        const lockChatBtn = document.getElementById('toggleChatLockBtn');
+        const createPollForm = document.getElementById('createPollForm');
+
+        if (lockBoardBtn) lockBoardBtn.classList.toggle('hidden', !isTeacher);
+        if (lockChatBtn) lockChatBtn.classList.toggle('hidden', !isTeacher);
+        if (createPollForm) createPollForm.classList.toggle('hidden', !isTeacher);
+      }
+
+      // =========================================================
+      // ۶. مودال ساخت لینک کوتاه جدید
+      // =========================================================
+      function openCreateLinkModal() {
+        const modal = document.getElementById('createLinkModal');
+        const codeInput = document.getElementById('newShortCodeInput');
+        if (codeInput && !codeInput.value.trim()) {
+          codeInput.value = generateFiveCharCode();
+        }
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function closeCreateLinkModal() {
+        const modal = document.getElementById('createLinkModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function generateFiveCharCode() {
+        const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        let out = '';
+        for (let i = 0; i < 5; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      // =========================================================
+      // ۷. تب‌های صحنه اصلی و سایدبار
+      // =========================================================
+      function switchStageTab(tab) {
+        appState.stageTab = tab;
+        const wbBtn = document.getElementById('stageTabWhiteboardBtn');
+        const slBtn = document.getElementById('stageTabSlideBtn');
+        const wbPanel = document.getElementById('whiteboardPanel');
+        const slPanel = document.getElementById('slideSharePanel');
+
+        const isWb = tab === 'whiteboard';
+        wbPanel.classList.toggle('hidden', !isWb);
+        slPanel.classList.toggle('hidden', isWb);
+
+        wbBtn.className = isWb
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+        slBtn.className = !isWb
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+
+        if (isWb) {
+          setTimeout(resizeWhiteboardCanvas, 30);
+        } else {
+          renderSlideView();
+        }
+      }
+
+      function switchSidebarTab(tab) {
+        appState.sidebarTab = tab;
+        const chatBtn = document.getElementById('sidebarTabChatBtn');
+        const usersBtn = document.getElementById('sidebarTabUsersBtn');
+        const pollBtn = document.getElementById('sidebarTabPollBtn');
+
+        const chatPanel = document.getElementById('sidebarChatPanel');
+        const usersPanel = document.getElementById('sidebarUsersPanel');
+        const pollPanel = document.getElementById('sidebarPollPanel');
+
+        chatPanel.classList.toggle('hidden', tab !== 'chat');
+        usersPanel.classList.toggle('hidden', tab !== 'users');
+        pollPanel.classList.toggle('hidden', tab !== 'poll');
+
+        chatBtn.className = tab === 'chat'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
+          : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+        usersBtn.className = tab === 'users'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
+          : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+        pollBtn.className = tab === 'poll'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition relative'
+          : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition relative';
+
+        if (tab === 'poll') {
+          const dot = document.getElementById('pollBadgeDot');
+          if (dot) dot.classList.add('hidden');
+        }
+      }
+
+      // =========================================================
+      // ۸. تخته سفید هوشمند (ابزارها، رسم، قفل، پاک کردن، لیزر)
+      // =========================================================
+      const canvas = document.getElementById('whiteboardCanvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+
+      function resizeWhiteboardCanvas() {
+        if (!canvas || !ctx) return;
+        const wrap = document.getElementById('whiteboardCanvasWrap');
+        if (!wrap) return;
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        canvas.width = Math.floor(rect.width);
+        canvas.height = Math.floor(rect.height);
+        redrawWhiteboard();
+      }
+
+      function selectBoardTool(toolName) {
+        appState.tool = toolName;
+        document.querySelectorAll('.wb-tool-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tool') === toolName;
+          btn.className = active
+            ? 'wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#648cff] text-white text-xs font-bold'
+            : 'wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold';
+        });
+      }
+
+      function canDrawOnBoard() {
+        if (appState.boardLocked && appState.role !== 'teacher') {
+          return false;
+        }
+        return true;
+      }
+
+      function updateBoardLockUI() {
+        const banner = document.getElementById('boardLockBanner');
+        const btn = document.getElementById('toggleBoardLockBtn');
+        if (banner) {
+          banner.classList.toggle('hidden', !appState.boardLocked);
+        }
+        if (btn) {
+          btn.textContent = appState.boardLocked ? '🔓 باز کردن تخته' : '🔒 قفل تخته';
+        }
+      }
+
+      function getNormalizedPoint(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY;
+        const x = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        const y = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+        return { x, y };
+      }
+
+      function showRemoteLaser(normX, normY) {
+        const dot = document.getElementById('remoteLaserPointer');
+        if (!dot || !canvas) return;
+        dot.style.left = (normX * canvas.clientWidth) + 'px';
+        dot.style.top = (normY * canvas.clientHeight) + 'px';
+        dot.classList.remove('hidden');
+        clearTimeout(showRemoteLaser._timer);
+        showRemoteLaser._timer = setTimeout(() => {
+          dot.classList.add('hidden');
+        }, 900);
+      }
+
+      function spawnInlineTextInput(normX, normY) {
+        const wrap = document.getElementById('whiteboardCanvasWrap');
+        if (!wrap) return;
+        const old = document.getElementById('wbInlineTextBox');
+        if (old) old.remove();
+
+        const inp = document.createElement('input');
+        inp.id = 'wbInlineTextBox';
+        inp.type = 'text';
+        inp.placeholder = 'متن را بنویسید و Enter بزنید...';
+        inp.style.left = Math.min(normX * canvas.clientWidth, Math.max(8, canvas.clientWidth - 220)) + 'px';
+        inp.style.top = Math.min(normY * canvas.clientHeight, Math.max(8, canvas.clientHeight - 44)) + 'px';
+        inp.className = 'absolute z-30 bg-[#121a2d] border-2 border-[#45d6cf] text-white text-xs sm:text-sm px-3 py-1.5 rounded-xl shadow-xl outline-none min-w-[200px]';
+
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const val = inp.value.trim();
+            inp.remove();
+            if (val) {
+              const stroke = {
+                tool: 'text',
+                color: appState.color,
+                size: appState.strokeWidth,
+                text: val,
+                start: { x: normX, y: normY }
+              };
+              appState.strokes.push(stroke);
+              redrawWhiteboard();
+              broadcastEvent({ type: 'board-stroke', stroke });
+            }
+          } else if (e.key === 'Escape') {
+            inp.remove();
+          }
+        });
+
+        wrap.appendChild(inp);
+        inp.focus();
+      }
+
+      function handleBoardPointerDown(ev) {
+        if (!canvas || !ctx) return;
+        const pt = getNormalizedPoint(ev);
+
+        if (appState.tool === 'laser') {
+          showRemoteLaser(pt.x, pt.y);
+          broadcastEvent({ type: 'board-laser', x: pt.x, y: pt.y });
+          return;
+        }
+
+        if (!canDrawOnBoard()) {
+          showToast('تخته سفید توسط استاد قفل شده است.', 'warn');
+          return;
+        }
+
+        if (appState.tool === 'text') {
+          spawnInlineTextInput(pt.x, pt.y);
+          return;
+        }
+
+        appState.isDrawing = true;
+        appState.startNorm = pt;
+        appState.currentPoints = [pt];
+        appState.boardSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      }
+
+      function handleBoardPointerMove(ev) {
+        if (!canvas || !ctx) return;
+        const pt = getNormalizedPoint(ev);
+
+        if (appState.tool === 'laser') {
+          const now = Date.now();
+          if (now - appState.lastLaserTime > 70) {
+            appState.lastLaserTime = now;
+            showRemoteLaser(pt.x, pt.y);
+            broadcastEvent({ type: 'board-laser', x: pt.x, y: pt.y });
+          }
+          return;
+        }
+
+        if (!appState.isDrawing) return;
+        if (ev.cancelable) ev.preventDefault();
+
+        if (appState.tool === 'pen' || appState.tool === 'highlighter' || appState.tool === 'eraser') {
+          const prev = appState.currentPoints[appState.currentPoints.length - 1] || pt;
+          appState.currentPoints.push(pt);
+          drawSingleStroke({
+            tool: appState.tool,
+            color: appState.color,
+            size: appState.strokeWidth,
+            points: [prev, pt]
+          });
+        } else {
+          if (appState.boardSnapshot) {
+            ctx.putImageData(appState.boardSnapshot, 0, 0);
+          }
+          drawSingleStroke({
+            tool: appState.tool,
+            color: appState.color,
+            size: appState.strokeWidth,
+            start: appState.startNorm,
+            end: pt
+          });
+        }
+      }
+
+      function handleBoardPointerUp(ev) {
+        if (!appState.isDrawing) return;
+        appState.isDrawing = false;
+
+        let endPt = appState.currentPoints[appState.currentPoints.length - 1] || appState.startNorm;
+        if (ev && !ev.touches && typeof ev.clientX === 'number') {
+          endPt = getNormalizedPoint(ev);
+        }
+
+        let stroke = null;
+        if (appState.tool === 'pen' || appState.tool === 'highlighter' || appState.tool === 'eraser') {
+          const sampled = appState.currentPoints.filter((_, idx) => idx % 2 === 0 || idx === appState.currentPoints.length - 1);
+          stroke = {
+            tool: appState.tool,
+            color: appState.color,
+            size: appState.strokeWidth,
+            points: sampled
+          };
+        } else {
+          stroke = {
+            tool: appState.tool,
+            color: appState.color,
+            size: appState.strokeWidth,
+            start: appState.startNorm,
+            end: endPt
+          };
+        }
+
+        if (stroke) {
+          appState.strokes.push(stroke);
+          redrawWhiteboard();
+          broadcastEvent({ type: 'board-stroke', stroke });
+        }
+      }
+
+      function drawSingleStroke(s) {
+        if (!ctx || !canvas || !s) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (s.tool === 'eraser') {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = (s.size || 4) * 5;
+        } else if (s.tool === 'highlighter') {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = s.color || '#ffb84d';
+          ctx.lineWidth = (s.size || 4) * 4.5;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = s.color || '#eef3ff';
+          ctx.fillStyle = s.color || '#eef3ff';
+          ctx.lineWidth = s.size || 4;
+        }
+
+        if ((s.tool === 'pen' || s.tool === 'highlighter' || s.tool === 'eraser') && Array.isArray(s.points)) {
+          if (s.points.length === 1) {
+            ctx.beginPath();
+            ctx.arc(s.points[0].x * w, s.points[0].y * h, Math.max(2, ctx.lineWidth / 2), 0, Math.PI * 2);
+            ctx.fill();
+          } else if (s.points.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(s.points[0].x * w, s.points[0].y * h);
+            for (let i = 1; i < s.points.length; i++) {
+              ctx.lineTo(s.points[i].x * w, s.points[i].y * h);
+            }
+            ctx.stroke();
+          }
+        } else if (s.tool === 'line' && s.start && s.end) {
+          ctx.beginPath();
+          ctx.moveTo(s.start.x * w, s.start.y * h);
+          ctx.lineTo(s.end.x * w, s.end.y * h);
+          ctx.stroke();
+        } else if (s.tool === 'rect' && s.start && s.end) {
+          ctx.strokeRect(
+            s.start.x * w,
+            s.start.y * h,
+            (s.end.x - s.start.x) * w,
+            (s.end.y - s.start.y) * h
+          );
+        } else if (s.tool === 'circle' && s.start && s.end) {
+          const dx = (s.end.x - s.start.x) * w;
+          const dy = (s.end.y - s.start.y) * h;
+          const radius = Math.sqrt(dx * dx + dy * dy);
+          ctx.beginPath();
+          ctx.arc(s.start.x * w, s.start.y * h, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (s.tool === 'text' && s.text && s.start) {
+          const px = Math.max(16, (s.size || 4) * 4.5);
+          ctx.font = `bold ${px}px Vazirmatn, sans-serif`;
+          ctx.fillText(s.text, s.start.x * w, s.start.y * h);
+        }
+
+        ctx.restore();
+      }
+
+      function redrawWhiteboard() {
+        if (!ctx || !canvas) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of appState.strokes) {
+          drawSingleStroke(s);
+        }
+      }
+
+      // =========================================================
+      // ۹. ارائه اسلاید و اشتراک صفحه‌نمایش
+      // =========================================================
+      function renderSlideView() {
+        const imgEl = document.getElementById('slideDisplayImg');
+        const switcher = document.getElementById('slideSwitcherBar');
+        const active = appState.slides.find(s => s.id === appState.activeSlideId) || appState.slides[0];
+
+        if (imgEl && active && !appState.screenStream) {
+          imgEl.src = active.url;
+          imgEl.classList.remove('hidden');
+        }
+
+        if (switcher) {
+          switcher.innerHTML = appState.slides.map((sl, idx) => {
+            const isSel = sl.id === (active ? active.id : '');
+            return `
+              <button type="button" data-slide-id="${escapeHtml(sl.id)}"
+                class="slide-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                  isSel
+                    ? 'bg-[#45d6cf]/20 border-[#45d6cf] text-[#45d6cf]'
+                    : 'bg-[#0b1324] border-[#26334d] text-[#9ba9c3] hover:text-white'
+                }">
+                اسلاید ${idx + 1}
+              </button>
+            `;
+          }).join('');
+
+          switcher.querySelectorAll('.slide-switch-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const sid = btn.getAttribute('data-slide-id');
+              if (sid) {
+                appState.activeSlideId = sid;
+                renderSlideView();
+                broadcastEvent({ type: 'slide-select', slideId: sid });
+              }
+            });
+          });
+        }
+      }
+
+      // =========================================================
+      // پیش‌نمایش محلی دوربین و میکروفون (هنوز ارسال به سایر کاربران نیست)
+      // =========================================================
+      async function startLocalMedia() {
+        if (appState.localMediaStream) {
+          showToast('دوربین و میکروفون از قبل فعال هستند.', 'info');
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          showToast('مرورگر اجازه دسترسی به دوربین و میکروفون را نمی‌دهد؛ سایت را با HTTPS باز کنید.', 'warn');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          appState.localMediaStream = stream;
+          appState.micEnabled = true;
+          appState.cameraEnabled = true;
+          const video = document.getElementById('localMediaVideo');
+          const card = document.getElementById('localMediaCard');
+          if (video) video.srcObject = stream;
+          card?.classList.remove('hidden');
+          const mic = document.getElementById('micToggleBtn');
+          const cam = document.getElementById('cameraToggleBtn');
+          [mic, cam].forEach(btn => { if (btn) { btn.disabled = false; btn.classList.remove('opacity-50'); } });
+          updateLocalMediaButtons();
+          showToast('پیش‌نمایش دوربین و میکروفون روی همین دستگاه فعال شد.', 'success');
+        } catch (err) {
+          const msg = err?.name === 'NotAllowedError'
+            ? 'اجازه دوربین یا میکروفون داده نشد.'
+            : 'دوربین یا میکروفون در دسترس نیست.';
+          showToast(msg, 'error');
+        }
+      }
+
+      function updateLocalMediaButtons() {
+        const mic = document.getElementById('micToggleBtn');
+        const cam = document.getElementById('cameraToggleBtn');
+        if (mic) mic.textContent = appState.micEnabled ? '🎙️ قطع میکروفون' : '🔇 روشن‌کردن میکروفون';
+        if (cam) cam.textContent = appState.cameraEnabled ? '📷 خاموش‌کردن دوربین' : '📷 روشن‌کردن دوربین';
+        const status = document.getElementById('localMediaStatus');
+        if (status) status.textContent = `${appState.cameraEnabled ? 'دوربین روشن' : 'دوربین خاموش'} · ${appState.micEnabled ? 'میکروفون روشن' : 'میکروفون خاموش'}`;
+      }
+
+      function stopLocalMedia() {
+        if (appState.localMediaStream) {
+          appState.localMediaStream.getTracks().forEach(track => track.stop());
+          appState.localMediaStream = null;
+        }
+        const video = document.getElementById('localMediaVideo');
+        if (video) video.srcObject = null;
+        document.getElementById('localMediaCard')?.classList.add('hidden');
+        ['micToggleBtn', 'cameraToggleBtn'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (btn) { btn.disabled = true; btn.classList.add('opacity-50'); }
+        });
+        appState.micEnabled = true;
+        appState.cameraEnabled = true;
+      }
+
+      function toggleLocalMic() {
+        if (!appState.localMediaStream) return;
+        appState.micEnabled = !appState.micEnabled;
+        appState.localMediaStream.getAudioTracks().forEach(track => { track.enabled = appState.micEnabled; });
+        updateLocalMediaButtons();
+      }
+
+      function toggleLocalCamera() {
+        if (!appState.localMediaStream) return;
+        appState.cameraEnabled = !appState.cameraEnabled;
+        appState.localMediaStream.getVideoTracks().forEach(track => { track.enabled = appState.cameraEnabled; });
+        updateLocalMediaButtons();
+      }
+
+      async function startScreenShareSafe() {
+        const videoEl = document.getElementById('screenShareVideo');
+        const imgEl = document.getElementById('slideDisplayImg');
+        const fallbackBox = document.getElementById('screenFallbackMessage');
+
+        if (fallbackBox) fallbackBox.classList.add('hidden');
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            throw new Error('getDisplayMedia not available');
+          }
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          appState.screenStream = stream;
+          if (videoEl) {
+            videoEl.srcObject = stream;
+            videoEl.classList.remove('hidden');
+          }
+          if (imgEl) imgEl.classList.add('hidden');
+
+          stream.getVideoTracks()[0].onended = () => {
+            appState.screenStream = null;
+            if (videoEl) {
+              videoEl.srcObject = null;
+              videoEl.classList.add('hidden');
+            }
+            if (imgEl) imgEl.classList.remove('hidden');
+            showToast('اشتراک صفحه‌نمایش پایان یافت.', 'info');
+          };
+
+          showToast('اشتراک صفحه‌نمایش فعال شد.', 'success');
+        } catch (err) {
+          if (fallbackBox) fallbackBox.classList.remove('hidden');
+          showToast('اشتراک صفحه‌نمایش در این محیط محدود شد؛ از اسلایدها استفاده کنید.', 'warn');
+        }
+      }
+
+      // =========================================================
+      // ۱۰. گفت‌وگوی زنده، حاضرین و نظرسنجی
+      // =========================================================
+      function updateChatLockUI() {
+        const lockBtn = document.getElementById('toggleChatLockBtn');
+        const notice = document.getElementById('chatLockedNotice');
+        const input = document.getElementById('chatMessageInput');
+        const sendBtn = document.getElementById('chatSendBtn');
+
+        if (lockBtn) {
+          lockBtn.textContent = appState.chatLocked ? '🔓 باز کردن چت' : '🔒 قفل چت';
+        }
+
+        const lockedForMe = appState.chatLocked && appState.role !== 'teacher';
+        if (notice) notice.classList.toggle('hidden', !lockedForMe);
+        if (input) {
+          input.disabled = lockedForMe;
+          input.placeholder = lockedForMe ? 'چت توسط استاد قفل شده است...' : 'پیام خود را بنویسید...';
+        }
+        if (sendBtn) sendBtn.disabled = lockedForMe;
+      }
+
+      function sendChatMessage(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        if (appState.chatLocked && appState.role !== 'teacher') {
+          showToast('چت توسط استاد قفل شده است.', 'warn');
+          return;
+        }
+
+        const msg = {
+          id: 'm_' + Math.random().toString(36).slice(2, 9),
+          senderId: appState.userId,
+          senderName: appState.userName || 'کاربر',
+          senderRole: appState.role,
+          text: clean,
+          time: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+        };
+
+        appState.messages.push(msg);
+        renderChatUI();
+        broadcastEvent({ type: 'chat', message: msg });
+      }
+
+      function renderChatUI() {
+        const box = document.getElementById('chatMessagesContainer');
+        if (!box) return;
+
+        if (appState.messages.length === 0) {
+          box.innerHTML = `
+            <div class="text-center text-xs text-[#9ba9c3] bg-[#0b1324] border border-[#26334d] rounded-2xl p-4">
+              گفت‌وگوی زنده کلاس آماده است. اولین پیام را ارسال کنید.
+            </div>
+          `;
+          return;
+        }
+
+        box.innerHTML = appState.messages.map(m => {
+          const isMe = m.senderId === appState.userId;
+          const badge = m.senderRole === 'teacher'
+            ? '<span class="text-[10px] text-[#45d6cf] font-bold">(استاد)</span>'
+            : '';
+          return `
+            <div class="flex flex-col ${isMe ? 'items-start' : 'items-end'}">
+              <div class="text-[10px] text-[#9ba9c3] mb-1 px-1">
+                ${escapeHtml(m.senderName)} ${badge} • ${escapeHtml(m.time || '')}
+              </div>
+              <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm leading-relaxed break-words ${
+                isMe
+                  ? 'bg-[#648cff] text-white'
+                  : 'bg-[#18233a] text-[#eef3ff] border border-[#2c3a56]'
+              }">
+                ${escapeHtml(m.text)}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function updateRaiseHandButtonUI() {
+        const btn = document.getElementById('raiseHandToggleBtn');
+        if (!btn) return;
+        if (appState.handRaised) {
+          btn.textContent = '✋ دست من بالاست (پایین آوردن)';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-[#ffb84d]/20 border border-[#ffb84d] text-xs font-extrabold text-[#ffb84d] transition';
+        } else {
+          btn.textContent = '✋ بالا بردن دست';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition';
+        }
+      }
+
+      function renderParticipantsUI() {
+        const now = Date.now();
+        const activeList = Object.values(appState.participants).filter(u => now - (u.lastSeen || 0) < 35000);
+        if (activeList.length === 0 && appState.inClass) {
+          activeList.push({
+            userId: appState.userId,
+            name: appState.userName || 'شما',
+            role: appState.role,
+            handRaised: appState.handRaised
+          });
+        }
+
+        const topCount = document.getElementById('roomParticipantsCountTop');
+        const sideCount = document.getElementById('sidebarUsersCount');
+        const listEl = document.getElementById('participantsListContainer');
+
+        if (topCount) topCount.textContent = `${activeList.length} حاضر`;
+        if (sideCount) sideCount.textContent = String(activeList.length);
+        if (!listEl) return;
+
+        const isTeacher = appState.role === 'teacher';
+
+        listEl.innerHTML = activeList.map(u => {
+          const isMe = u.userId === appState.userId;
+          const roleLabel = u.role === 'teacher' ? 'استاد' : 'دانشجو';
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0b1324] border ${u.handRaised ? 'border-[#ffb84d]' : 'border-[#26334d]'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-[#18233a] border border-[#344563] grid place-items-center text-xs font-black text-[#45d6cf] shrink-0">
+                  ${escapeHtml((u.name || 'ک').charAt(0))}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">
+                    ${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}
+                  </div>
+                  <div class="text-[10px] text-[#9ba9c3]">${roleLabel} • آنلاین</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${u.handRaised ? '<span title="دست بالا" class="text-sm">✋</span>' : ''}
+                ${isTeacher && !isMe ? `
+                  <button type="button" data-mute-uid="${escapeHtml(u.userId)}" title="مدیریت صدا"
+                    class="teacher-mute-btn px-2 py-1 rounded-lg bg-[#18233a] hover:bg-[#233250] text-[10px] font-bold text-[#c7d3ec]">
+                    🔇
+                  </button>
+                  ${u.handRaised ? `
+                    <button type="button" data-lower-uid="${escapeHtml(u.userId)}" title="پایین آوردن دست"
+                      class="teacher-lower-btn px-2 py-1 rounded-lg bg-[#ffb84d]/15 hover:bg-[#ffb84d]/30 text-[10px] font-bold text-[#ffb84d]">
+                      پایین
+                    </button>
+                  ` : ''}
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.teacher-mute-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-mute-uid');
+            broadcastEvent({ type: 'teacher-mute-user', targetUserId: uid });
+            showToast('درخواست مدیریت صدا برای کاربر ارسال شد.', 'info');
+          });
+        });
+
+        listEl.querySelectorAll('.teacher-lower-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-lower-uid');
+            broadcastEvent({ type: 'teacher-lower-hand', targetUserId: uid });
+            showToast('دست کاربر پایین آورده شد.', 'info');
+          });
+        });
+      }
+
+      function renderPollUI() {
+        const container = document.getElementById('pollDisplayContainer');
+        if (!container) return;
+
+        if (!appState.poll) {
+          container.innerHTML = `
+            <div class="text-center text-xs text-[#9ba9c3] bg-[#0b1324] border border-[#26334d] rounded-2xl p-6">
+              هنوز نظرسنجی فعالی در این کلاس منتشر نشده است.
+            </div>
+          `;
+          return;
+        }
+
+        const poll = appState.poll;
+        const votes = poll.votes || {};
+        const totalVotes = Object.keys(votes).length;
+        const myVote = votes[appState.userId];
+
+        container.innerHTML = `
+          <div class="bg-[#0b1324] border border-[#344563] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-[#45d6cf] font-bold">📊 نظرسنجی زنده</span>
+              <span class="text-[#9ba9c3]">مجموع آرا: ${totalVotes}</span>
+            </div>
+            <div class="text-sm font-extrabold text-white leading-relaxed">${escapeHtml(poll.question)}</div>
+            <div class="space-y-2">
+              ${poll.options.map((opt, idx) => {
+                const count = Object.values(votes).filter(v => v === idx).length;
+                const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                const picked = myVote === idx;
+                return `
+                  <button type="button" data-vote-idx="${idx}"
+                    class="poll-vote-btn w-full text-right relative overflow-hidden rounded-xl border ${
+                      picked ? 'border-[#45d6cf]' : 'border-[#2c3a56] hover:border-[#648cff]'
+                    } bg-[#121a2d] p-2.5 transition">
+                    <div class="absolute inset-y-0 right-0 bg-[#648cff]/20 transition-all duration-300" style="width: ${pct}%"></div>
+                    <div class="relative z-10 flex items-center justify-between text-xs font-bold">
+                      <span>${picked ? '✅ ' : '⚪ '}${escapeHtml(opt)}</span>
+                      <span class="font-mono text-[#45d6cf]">${pct}% (${count})</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('.poll-vote-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-vote-idx'));
+            if (!Number.isNaN(idx) && appState.poll) {
+              appState.poll.votes = appState.poll.votes || {};
+              appState.poll.votes[appState.userId] = idx;
+              renderPollUI();
+              broadcastEvent({ type: 'poll-vote', voterId: appState.userId, optionIndex: idx });
+              showToast('رأی شما ثبت شد ✓', 'success');
+            }
+          });
+        });
+      }
+
+      // =========================================================
+      // ۱۱. اتصال صریح همه رویدادها (DOM Event Listeners)
+      // =========================================================
+      function bindAllEvents() {
+        // مودال ساخت لینک کوتاه
+        document.getElementById('openCreateLinkModalBtn')?.addEventListener('click', openCreateLinkModal);
+        document.getElementById('closeCreateLinkModalBtn')?.addEventListener('click', closeCreateLinkModal);
+        document.getElementById('randomCodeBtn')?.addEventListener('click', () => {
+          const inp = document.getElementById('newShortCodeInput');
+          if (inp) inp.value = generateFiveCharCode();
+        });
+
+        document.getElementById('createShortLinkForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const titleVal = document.getElementById('newClassTitleInput')?.value.trim() || 'کلاس آنلاین جدید';
+          let codeVal = (document.getElementById('newShortCodeInput')?.value || '').trim().toLowerCase();
+          const pinVal = (document.getElementById('newTeacherPinInput')?.value || '1234').trim() || '1234';
+
+          if (!/^[a-z0-9]{5}$/.test(codeVal)) {
+            codeVal = generateFiveCharCode();
+          }
+
+          appState.classes[codeVal] = {
+            code: codeVal,
+            title: titleVal,
+            pin: pinVal,
+            isLive: true
+          };
+
+          setHashCode(codeVal);
+          closeCreateLinkModal();
+          showToast(`لینک کوتاه #/${codeVal} برای «${titleVal}» ایجاد شد.`, 'success');
+        });
+
+        // کپی لینک کوتاه در لابی و داخل کلاس
+        document.getElementById('copyLobbyLinkBtn')?.addEventListener('click', () => {
+          copyToClipboardSafe(getShortLinkUrl(appState.currentCode));
+        });
+        document.getElementById('roomCopyLinkBtn')?.addEventListener('click', () => {
+          copyToClipboardSafe(getShortLinkUrl(appState.currentCode));
+        });
+
+        // تب‌های ورود مهمان و استاد
+        document.getElementById('tabGuestEntryBtn')?.addEventListener('click', () => switchEntryTab('guest'));
+        document.getElementById('tabTeacherEntryBtn')?.addEventListener('click', () => switchEntryTab('teacher'));
+
+        document.getElementById('fillDemoPinBtn')?.addEventListener('click', () => {
+          const pinInput = document.getElementById('teacherPinInput');
+          if (pinInput) {
+            pinInput.value = '1234';
+            showToast('رمز پیش‌فرض استاد (1234) وارد شد.', 'info');
+          }
+        });
+
+        document.getElementById('guestEntryForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('guestNameInput');
+          const name = (nameInput?.value || '').trim();
+          if (!name) {
+            showToast('لطفاً نام و نام خانوادگی خود را وارد کنید.', 'warn');
+            nameInput?.focus();
+            return;
+          }
+          enterLiveClassroom(name, 'guest');
+        });
+
+        document.getElementById('teacherEntryForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('teacherNameInput');
+          const pinInput = document.getElementById('teacherPinInput');
+          const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
+          const name = (nameInput?.value || '').trim() || 'استاد کلاس';
+          const pin = (pinInput?.value || '').trim();
+
+          if (pin !== (cls.pin || '1234')) {
+            showToast('رمز مدیریت کلاس اشتباه است (رمز پیش‌فرض: 1234).', 'error');
+            pinInput?.focus();
+            return;
+          }
+          enterLiveClassroom(name, 'teacher');
+        });
+
+        document.getElementById('leaveClassroomBtn')?.addEventListener('click', leaveLiveClassroom);
+        document.getElementById('mediaStartBtn')?.addEventListener('click', startLocalMedia);
+        document.getElementById('mediaStopBtn')?.addEventListener('click', stopLocalMedia);
+        document.getElementById('micToggleBtn')?.addEventListener('click', toggleLocalMic);
+        document.getElementById('cameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
+
+        // تب‌های صحنه اصلی
+        document.getElementById('stageTabWhiteboardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
+        document.getElementById('stageTabSlideBtn')?.addEventListener('click', () => switchStageTab('slide'));
+
+        // ابزارهای تخته سفید
+        document.querySelectorAll('.wb-tool-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tool = btn.getAttribute('data-tool');
+            if (tool) selectBoardTool(tool);
+          });
+        });
+
+        document.getElementById('boardColorPicker')?.addEventListener('input', (e) => {
+          appState.color = e.target.value;
+          if (appState.tool === 'eraser') selectBoardTool('pen');
+        });
+
+        document.getElementById('boardStrokeWidthSelect')?.addEventListener('change', (e) => {
+          appState.strokeWidth = Number(e.target.value) || 4;
+        });
+
+        document.getElementById('undoBoardBtn')?.addEventListener('click', () => {
+          if (!canDrawOnBoard()) {
+            showToast('تخته سفید قفل است.', 'warn');
+            return;
+          }
+          if (appState.strokes.length > 0) {
+            appState.strokes.pop();
+            redrawWhiteboard();
+            broadcastEvent({ type: 'board-undo' });
+          }
+        });
+
+        document.getElementById('clearBoardBtn')?.addEventListener('click', () => {
+          if (!canDrawOnBoard()) {
+            showToast('تخته سفید قفل است.', 'warn');
+            return;
+          }
+          appState.strokes = [];
+          redrawWhiteboard();
+          broadcastEvent({ type: 'board-clear' });
+          showToast('تخته سفید پاک شد.', 'info');
+        });
+
+        document.getElementById('toggleBoardLockBtn')?.addEventListener('click', () => {
+          if (appState.role !== 'teacher') return;
+          appState.boardLocked = !appState.boardLocked;
+          updateBoardLockUI();
+          broadcastEvent({ type: 'board-lock', locked: appState.boardLocked });
+          showToast(appState.boardLocked ? 'تخته سفید قفل شد.' : 'تخته سفید باز شد.', 'info');
+        });
+
+        if (canvas) {
+          canvas.addEventListener('mousedown', handleBoardPointerDown);
+          canvas.addEventListener('mousemove', handleBoardPointerMove);
+          window.addEventListener('mouseup', handleBoardPointerUp);
+          canvas.addEventListener('touchstart', handleBoardPointerDown, { passive: false });
+          canvas.addEventListener('touchmove', handleBoardPointerMove, { passive: false });
+          canvas.addEventListener('touchend', handleBoardPointerUp);
+        }
+
+        // اشتراک صفحه‌نمایش و بارگذاری اسلاید
+        document.getElementById('startScreenShareBtn')?.addEventListener('click', startScreenShareSafe);
+
+        document.getElementById('uploadSlideFileInput')?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const newSlide = {
+              id: 'custom_' + Date.now(),
+              title: file.name,
+              url: ev.target.result
+            };
+            appState.slides.push(newSlide);
+            appState.activeSlideId = newSlide.id;
+            renderSlideView();
+            broadcastEvent({ type: 'slide-custom', slide: newSlide });
+            showToast('اسلاید جدید بارگذاری شد.', 'success');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        // تب‌های سایدبار
+        document.getElementById('sidebarTabChatBtn')?.addEventListener('click', () => switchSidebarTab('chat'));
+        document.getElementById('sidebarTabUsersBtn')?.addEventListener('click', () => switchSidebarTab('users'));
+        document.getElementById('sidebarTabPollBtn')?.addEventListener('click', () => switchSidebarTab('poll'));
+
+        // چت و واکنش سریع
+        document.querySelectorAll('.quick-emoji-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const em = btn.getAttribute('data-emoji');
+            if (em) sendChatMessage(em);
+          });
+        });
+
+        document.getElementById('toggleChatLockBtn')?.addEventListener('click', () => {
+          if (appState.role !== 'teacher') return;
+          appState.chatLocked = !appState.chatLocked;
+          updateChatLockUI();
+          broadcastEvent({ type: 'chat-lock', locked: appState.chatLocked });
+          showToast(appState.chatLocked ? 'چت کلاس قفل شد.' : 'چت کلاس باز شد.', 'info');
+        });
+
+        document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('chatMessageInput');
+          if (!inp) return;
+          sendChatMessage(inp.value);
+          inp.value = '';
+        });
+
+        // بالا بردن دست
+        document.getElementById('raiseHandToggleBtn')?.addEventListener('click', () => {
+          appState.handRaised = !appState.handRaised;
+          updateRaiseHandButtonUI();
+          publishPresence();
+          showToast(appState.handRaised ? 'دست شما بالا رفت ✋' : 'دست شما پایین آمد.', 'info');
+        });
+
+        // ایجاد نظرسنجی زنده
+        document.getElementById('createPollForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (appState.role !== 'teacher') return;
+          const q = (document.getElementById('pollQuestionInput')?.value || '').trim();
+          const opts = [
+            (document.getElementById('pollOption1Input')?.value || '').trim(),
+            (document.getElementById('pollOption2Input')?.value || '').trim(),
+            (document.getElementById('pollOption3Input')?.value || '').trim()
+          ].filter(Boolean);
+
+          if (!q || opts.length < 2) {
+            showToast('سوال و حداقل دو گزینه را وارد کنید.', 'warn');
+            return;
+          }
+
+          const newPoll = {
+            id: 'poll_' + Date.now(),
+            question: q,
+            options: opts,
+            votes: {}
+          };
+
+          appState.poll = newPoll;
+          renderPollUI();
+          broadcastEvent({ type: 'poll-create', poll: newPoll });
+
+          document.getElementById('pollQuestionInput').value = '';
+          document.getElementById('pollOption1Input').value = '';
+          document.getElementById('pollOption2Input').value = '';
+          document.getElementById('pollOption3Input').value = '';
+          showToast('نظرسنجی زنده منتشر شد!', 'success');
+        });
+
+        // تغییر Hash آدرس توسط کاربر یا مرورگر
+        window.addEventListener('hashchange', () => {
+          const code = parseCodeFromHash();
+          setHashCode(code);
+        });
+
+        // تغییر اندازه پنجره برای بوم تخته سفید
+        window.addEventListener('resize', () => {
+          if (appState.inClass && appState.stageTab === 'whiteboard') {
+            resizeWhiteboardCanvas();
+          }
+        });
+      }
+
+      // =========================================================
+      // ۱۲. مقداردهی اولیه برنامه
+      // =========================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          bindAllEvents();
+          const initialCode = parseCodeFromHash();
+          setHashCode(initialCode);
+          updateConnectionStatusUI();
+          initRealtimeTransport();
+        } catch (err) {
+          showToast('خطای غیرمنتظره رخ داد؛ لطفاً صفحه را تازه کنید.', 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
