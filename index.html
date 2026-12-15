@@ -790,27 +790,47 @@
       // ۴. همگام‌سازی زنده (BroadcastChannel + MQTT با محافظت کامل)
       // =========================================================
       function broadcastEvent(payload) {
-        if (!payload || typeof payload !== 'object') return;
-        const envelope = {
-          ...payload,
-          roomCode: appState.currentCode,
-          senderId: appState.userId,
-          ts: Date.now()
-        };
+  if (!payload || typeof payload !== 'object') return;
 
-        try {
-          if (appState.channel) {
-            appState.channel.postMessage(envelope);
-          }
-        } catch (e) {}
+  const envelope = {
+    ...payload,
+    roomCode: appState.currentCode,
+    senderId: appState.userId,
+    ts: Date.now()
+  };
 
-        try {
-          if (appState.mqttClient && appState.mqttClient.connected) {
-            const topic = `daneshroom/v1/room/${appState.currentCode}`;
-            appState.mqttClient.publish(topic, JSON.stringify(envelope), { qos: 0 });
-          }
-        } catch (e) {}
-      }
+  // ارسال به سرور و کاربران دستگاه‌های دیگر
+  try {
+    if (appState.socket && appState.socket.connected) {
+      appState.socket.emit('room:event', envelope);
+    }
+  } catch (e) {
+    console.error('Socket send error:', e);
+  }
+
+  // همگام‌سازی تب‌های همین دستگاه
+  try {
+    if (appState.channel) {
+      appState.channel.postMessage(envelope);
+    }
+  } catch (e) {}
+
+  // روش جایگزین در صورت قطع بودن سرور
+  try {
+    if (
+      (!appState.socket || !appState.socket.connected) &&
+      appState.mqttClient &&
+      appState.mqttClient.connected
+    ) {
+      const topic = `daneshroom/v1/room/${appState.currentCode}`;
+      appState.mqttClient.publish(
+        topic,
+        JSON.stringify(envelope),
+        { qos: 0 }
+      );
+    }
+  } catch (e) {}
+}
 
       function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
