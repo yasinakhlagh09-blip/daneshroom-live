@@ -70,6 +70,52 @@
       transition: left 0.04s linear, top 0.04s linear;
       z-index: 30;
     }
+    /* پرداخت ظاهری و نمایش کامل اسلایدها */
+    button, input, select, textarea {
+      transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, label:has(input:focus-visible) {
+      outline: 2px solid #45d6cf;
+      outline-offset: 3px;
+    }
+    button:not(:disabled):active {
+      transform: translateY(1px) scale(.985);
+    }
+    .slide-display-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: min(68vh, 760px);
+      min-height: 320px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(100,140,255,.10), transparent 58%),
+        linear-gradient(135deg, #090e1c, #101a30);
+    }
+    .slide-display-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
+    @media (max-width: 640px) {
+      .slide-display-stage {
+        height: 58vh;
+        min-height: 260px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
@@ -536,9 +582,9 @@
               <div id="slideSwitcherBar" class="flex items-center gap-1.5 flex-wrap"></div>
             </div>
 
-            <div class="flex-1 relative grid place-items-center bg-[#090e1c] p-4 min-h-[260px]">
+            <div id="slideDisplayStage" class="slide-display-stage flex-1 rounded-b-2xl p-3 sm:p-5">
               <video id="screenShareVideo" autoplay playsinline controls class="hidden max-w-full max-h-full rounded-xl border border-[#26334d]"></video>
-              <img id="slideDisplayImg" alt="اسلاید آموزشی" class="max-w-full max-h-full object-contain rounded-xl shadow-2xl" />
+              <img id="slideDisplayImg" alt="اسلاید آموزشی" class="slide-display-image rounded-xl shadow-2xl" />
               <div id="screenFallbackMessage" class="hidden text-center max-w-md space-y-2 p-4 rounded-2xl bg-[#121a2d]/95 border border-[#ffb84d]/40">
                 <div class="text-sm font-extrabold text-[#ffb84d]">امکان اشتراک صفحه‌نمایش در این محیط فراهم نشد</div>
                 <p class="text-xs text-[#c7d3ec] leading-relaxed">
@@ -1703,6 +1749,8 @@ function leaveLiveClassroom() {
         const active = appState.slides.find(s => s.id === appState.activeSlideId) || appState.slides[0];
 
         if (imgEl && active && !appState.screenStream) {
+          imgEl.alt = active.title || 'اسلاید آموزشی';
+          imgEl.onerror = () => showToast('نمایش این تصویر ممکن نشد؛ لطفاً دوباره بارگذاری کنید.', 'error');
           imgEl.src = active.url;
           imgEl.classList.remove('hidden');
         }
@@ -2336,10 +2384,27 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('startScreenShareBtn')?.addEventListener('click', startScreenShareSafe);
 
         document.getElementById('uploadSlideFileInput')?.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
+          const input = e.target;
+          const file = input.files && input.files[0];
           if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showToast('لطفاً یک فایل تصویری معتبر انتخاب کنید.', 'warn');
+            input.value = '';
+            return;
+          }
+          // سقف ۸ مگابایت برای جلوگیری از قطع‌شدن ارسال اسلاید در اتصال زنده
+          if (file.size > 8 * 1024 * 1024) {
+            showToast('حجم تصویر باید حداکثر ۸ مگابایت باشد.', 'warn');
+            input.value = '';
+            return;
+          }
           const reader = new FileReader();
           reader.onload = (ev) => {
+            if (typeof ev.target.result !== 'string' || !ev.target.result.startsWith('data:image/')) {
+              showToast('خواندن تصویر ناموفق بود؛ دوباره تلاش کنید.', 'error');
+              input.value = '';
+              return;
+            }
             const newSlide = {
               id: 'custom_' + Date.now(),
               title: file.name,
@@ -2349,7 +2414,12 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
             appState.activeSlideId = newSlide.id;
             renderSlideView();
             broadcastEvent({ type: 'slide-custom', slide: newSlide });
-            showToast('اسلاید جدید بارگذاری شد.', 'success');
+            showToast('تصویر کامل بارگذاری شد و به اسلایدها اضافه شد.', 'success');
+            input.value = '';
+          };
+          reader.onerror = () => {
+            showToast('خطا در خواندن فایل تصویر؛ دوباره انتخابش کنید.', 'error');
+            input.value = '';
           };
           reader.readAsDataURL(file);
         });
