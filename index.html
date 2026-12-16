@@ -432,10 +432,7 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <label for="teacherPinInput" class="text-xs font-bold text-[#c7d3ec]">رمز مدیریت کلاس (PIN)</label>
-                <button id="fillDemoPinBtn" type="button"
-                  class="text-[11px] text-[#45d6cf] hover:underline font-bold">
-                  پر کردن رمز پیش‌فرض (1234)
-                </button>
+                <span class="text-[10px] text-[#9ba9c3]">رمز توسط مدیر سامانه تنظیم می‌شود</span>
               </div>
               <input id="teacherPinInput" type="password" maxlength="16" dir="ltr" placeholder="رمز استاد را وارد کنید"
                 class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white font-mono text-center tracking-widest outline-none transition" />
@@ -798,19 +795,16 @@
         '3dvvq': {
           code: '3dvvq',
           title: 'دهم ریاضی ۱',
-          pin: '12345',
           isLive: true
         },
         'ph11b': {
           code: 'ph11b',
           title: 'فیزیک یازدهم تجربی',
-          pin: '1234',
           isLive: true
         },
         'ch12c': {
           code: 'ch12c',
           title: 'شیمی دوازدهم کنکور',
-          pin: '1234',
           isLive: true
         }
       };
@@ -959,8 +953,7 @@
           appState.classes[clean] = {
             code: clean,
             title: `کلاس آنلاین (${clean})`,
-            pin: '1234',
-            isLive: true
+              isLive: true
           };
         }
         const targetHash = `#/${clean}`;
@@ -1035,7 +1028,9 @@ function renderClassroomHeaderUI() {
   // ارسال به سرور و کاربران دستگاه‌های دیگر
   try {
     if (appState.socket && appState.socket.connected) {
-      appState.socket.emit('room:event', envelope);
+      appState.socket.emit('room:event', envelope, (result) => {
+        if (result && result.ok === false) showToast(result.error || 'سرور این عملیات را نپذیرفت.', 'warn');
+      });
     }
   } catch (e) {
     console.error('Socket send error:', e);
@@ -1385,6 +1380,9 @@ async function joinServerRoom(teacherPin = '') {
         return;
       }
 
+      appState.role = result.role === 'teacher' ? 'teacher' : 'guest';
+      appState.chatLocked = Boolean(result.locks?.chatLocked);
+      appState.boardLocked = Boolean(result.locks?.boardLocked);
       (result.peers || []).forEach(peer => {
         if (!peer.socketId || !peer.user) return;
 
@@ -2305,14 +2303,6 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
         document.getElementById('tabGuestEntryBtn')?.addEventListener('click', () => switchEntryTab('guest'));
         document.getElementById('tabTeacherEntryBtn')?.addEventListener('click', () => switchEntryTab('teacher'));
 
-        document.getElementById('fillDemoPinBtn')?.addEventListener('click', () => {
-          const pinInput = document.getElementById('teacherPinInput');
-          if (pinInput) {
-            pinInput.value = '1234';
-            showToast('رمز پیش‌فرض استاد (1234) وارد شد.', 'info');
-          }
-        });
-
         document.getElementById('guestEntryForm')?.addEventListener('submit', (e) => {
           e.preventDefault();
           const nameInput = document.getElementById('guestNameInput');
@@ -2397,12 +2387,10 @@ async function joinServerRoom(teacherPin = '') {
           e.preventDefault();
           const nameInput = document.getElementById('teacherNameInput');
           const pinInput = document.getElementById('teacherPinInput');
-          const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
           const name = (nameInput?.value || '').trim() || 'استاد کلاس';
           const pin = (pinInput?.value || '').trim();
-
-          if (pin !== (cls.pin || '1234')) {
-            showToast('رمز مدیریت کلاس اشتباه است (رمز پیش‌فرض: 1234).', 'error');
+          if (!pin) {
+            showToast('رمز مدیریت کلاس را وارد کنید.', 'warn');
             pinInput?.focus();
             return;
           }
