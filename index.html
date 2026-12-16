@@ -931,14 +931,14 @@
       // =========================================================
       function parseCodeFromHash() {
         const h = (window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
-        if (/^[a-z0-9]{5}$/.test(h)) {
+        if (/^[a-z0-9]{5,8}$/.test(h)) {
           return h;
         }
         return '3dvvq';
       }
 
       function setHashCode(code) {
-        const clean = String(code || '3dvvq').toLowerCase().slice(0, 5);
+        const clean = String(code || '3dvvq').toLowerCase().slice(0, 8);
         appState.currentCode = clean;
         if (!appState.classes[clean]) {
           appState.classes[clean] = {
@@ -1047,6 +1047,8 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
+        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'poll-create', 'teacher-mute-user', 'teacher-lower-hand'];
+        if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
         switch (msg.type) {
