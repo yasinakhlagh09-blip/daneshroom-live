@@ -1143,7 +1143,7 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
-        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand'];
+        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
         if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
