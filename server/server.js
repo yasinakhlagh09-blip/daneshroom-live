@@ -5,31 +5,19 @@ const http = require('http');
 const { Server } = require('socket.io');
 
 const app = express();
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type');
+app.use(express.json());
 
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
-  }
-
-  next();
-});
-app.get('/', (req, res) => {
-  res.json({
-    name: 'Daneshroom',
-    status: 'online'
-  });
+app.get('/', (_req, res) => {
+  res.json({ name: 'Daneshroom realtime server', status: 'online' });
 });
 
-app.get('/health', (req, res) => {
+app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
 const server = http.createServer(app);
-
 const io = new Server(server, {
+  maxHttpBufferSize: 12 * 1024 * 1024,
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
@@ -37,92 +25,136 @@ const io = new Server(server, {
 });
 
 const rooms = new Map();
-const TEACHER_PIN = process.env.TEACHER_PIN || '12345';
-const PORT = process.env.PORT || 3000;
+const roomStates = new Map();
+
+function getRoomState(roomName) {
+  if (!roomStates.has(roomName)) {
+    roomStates.set(roomName, { chatLocked: false, boardLocked: false });
+  }
+  return roomStates.get(roomName);
+}
+
+function getTeacherPin(code) {
+  return process.env[`TEACHER_PIN_${code.toUpperCase()}`] || process.env.TEACHER_PIN || '';
+}
 
 io.on('connection', socket => {
+  console.log('User connected:', socket.id);
 
   socket.on('room:join', (payload = {}, ack = () => {}) => {
-    const code = String(payload.roomCode || '').toLowerCase();
+    const code = String(payload.roomCode || '').trim().toLowerCase();
     const user = payload.user || {};
 
-    const role = user.role === 'teacher' ? 'teacher' : 'guest';
-
     if (!code || !user.name) {
-      return ack({ ok: false });
+      return ack({ ok: false, error: 'اطلاعات ورود ناقص است.' });
     }
 
-    if (role === 'teacher' &&
-        String(payload.teacherPin || '') !== TEACHER_PIN) {
-      return ack({ ok: false, error: 'رمز استاد اشتباه است.' });
+    const requestedRole = user.role === 'teacher' ? 'teacher' : 'guest';
+    let verifiedRole = 'guest';
+
+    if (requestedRole === 'teacher') {
+      const expectedPin = getTeacherPin(code);
+      if (!expectedPin) {
+        return ack({ ok: false, error: 'رمز استاد هنوز در تنظیمات امن سرور ثبت نشده است.' });
+      }
+      if (String(payload.teacherPin || '') !== expectedPin) {
+        return ack({ ok: false, error: 'رمز مدیریت کلاس اشتباه است.' });
+      }
+      verifiedRole = 'teacher';
     }
 
-    const room = `class:${code}`;
+    const roomName = `class:${code}`;
+    if (!rooms.has(roomName)) rooms.set(roomName, new Map());
+    const room = rooms.get(roomName);
+    const peers = [...room.values()];
 
-    const peers = [...(rooms.get(room)?.values() || [])];
-
-    socket.join(room);
-    socket.data.room = room;
-
-    socket.data.user = {
-      userId: socket.id,
+    const currentUser = {
       name: String(user.name).slice(0, 60),
-      role
+      role: verifiedRole
     };
 
-    if (!rooms.has(room)) {
-      rooms.set(room, new Map());
+    socket.join(roomName);
+    socket.data.room = roomName;
+    socket.data.user = currentUser;
+    room.set(socket.id, { socketId: socket.id, user: currentUser });
+
+    socket.to(roomName).emit('room:peer-joined', {
+      socketId: socket.id,
+      user: currentUser
+    });
+
+    ack({
+      ok: true,
+      role: verifiedRole,
+      locks: getRoomState(roomName),
+      peers
+    });
+  });
+
+  socket.on('room:event', (payload, ack = () => {}) => {
+    const roomName = socket.data.room;
+    const user = socket.data.user;
+
+    if (!roomName || !payload || typeof payload.type !== 'string' || !user) {
+      return ack({ ok: false, error: 'رویداد نامعتبر است.' });
     }
 
-    rooms.get(room).set(socket.id, {
-      socketId: socket.id,
-      user: socket.data.user
-    });
+    const state = getRoomState(roomName);
+    const isTeacher = user.role === 'teacher';
+    const type = payload.type;
+    const teacherOnly = [
+      'chat-lock',
+      'board-lock',
+      'class-meta',
+      'poll-create',
+      'teacher-mute-user',
+      'teacher-lower-hand'
+    ];
 
-    socket.to(room).emit('room:peer-joined', {
-      socketId: socket.id,
-      user: socket.data.user
-    });
+    if (teacherOnly.includes(type) && !isTeacher) {
+      return ack({ ok: false, error: 'این عملیات فقط در اختیار استاد است.' });
+    }
+    if (type === 'chat' && state.chatLocked && !isTeacher) {
+      return ack({ ok: false, error: 'گفت‌وگوی کلاس توسط استاد قفل شده است.' });
+    }
+    if (
+      ['board-stroke', 'board-undo', 'board-clear'].includes(type) &&
+      state.boardLocked &&
+      !isTeacher
+    ) {
+      return ack({ ok: false, error: 'تخته سفید توسط استاد قفل شده است.' });
+    }
 
-    ack({ ok: true, peers });
-  });
+    if (type === 'chat-lock') state.chatLocked = Boolean(payload.locked);
+    if (type === 'board-lock') state.boardLocked = Boolean(payload.locked);
 
-  socket.on('room:event', payload => {
-    const room = socket.data.room;
-
-    if (!room || !payload) return;
-
-    socket.to(room).emit('room:event', {
+    socket.to(roomName).emit('room:event', {
       ...payload,
-      senderId: socket.id,
-      senderName: socket.data.user?.name
+      senderId: socket.id
     });
-  });
 
-  socket.on('rtc:signal', payload => {
-    const target = io.sockets.sockets.get(payload?.to);
-
-    if (!target || target.data.room !== socket.data.room) return;
-
-    target.emit('rtc:signal', {
-      from: socket.id,
-      description: payload.description,
-      candidate: payload.candidate
-    });
+    ack({ ok: true, locks: state });
   });
 
   socket.on('disconnect', () => {
-    const room = socket.data.room;
-    if (!room) return;
+    const roomName = socket.data.room;
+    if (!roomName) return;
 
-    rooms.get(room)?.delete(socket.id);
+    rooms.get(roomName)?.delete(socket.id);
+    if (rooms.get(roomName)?.size === 0) {
+      rooms.delete(roomName);
+      roomStates.delete(roomName);
+    }
 
-    socket.to(room).emit('room:peer-left', {
+    socket.to(roomName).emit('room:peer-left', {
       socketId: socket.id
     });
+
+    console.log('User disconnected:', socket.id);
   });
 });
 
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('Daneshroom server started on port ' + PORT);
+  console.log('Daneshroom server running on port ' + PORT);
 });
