@@ -971,7 +971,10 @@
           reconnectionDelay: 2000
         }
       );
+      console.log('SOCKET CREATED:', !!appState.socket);
+      console.log('SOCKET CONNECTED:', appState.socket?.connected);
 
+      appState.socket.on('connect', () => {
       appState.socket.on('connect', () => {
         console.log('Daneshroom server connected');
         updateConnectionStatusUI();
