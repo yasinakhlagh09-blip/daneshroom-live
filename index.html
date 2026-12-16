@@ -266,32 +266,18 @@
         <span id="learningDbStatus" class="text-[11px] px-3 py-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-200">در حال بررسی اتصال…</span>
       </div>
       <div id="learningAuthPanel" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <form id="learningAuthForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
-          <div class="text-sm font-extrabold">ورود یا ساخت حساب</div>
-          <label class="block text-xs text-[#c7d3ec]">نام نمایشی (برای ثبت‌نام)
-            <input id="learningDisplayName" maxlength="60" autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="نام شما" />
+        <form id="learningStudentAccessForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
+          <div class="text-sm font-extrabold">ورود دانش‌آموز</div>
+          <label class="block text-xs text-[#c7d3ec]">نام نمایشی
+            <input id="learningDisplayName" maxlength="60" required autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="نام شما" />
           </label>
-          <label class="block text-xs text-[#c7d3ec]">ایمیل
-            <input id="learningEmail" type="email" required autocomplete="email" disabled aria-disabled="true" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none opacity-50 cursor-not-allowed" placeholder="ورود ایمیل فعلاً غیرفعال است" />
-          </label>
-          <label class="block text-xs text-[#c7d3ec]">رمز عبور
-            <input id="learningPassword" type="password" required minlength="8" autocomplete="current-password" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="حداقل ۸ نویسه" />
-          </label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="submit" id="learningLoginBtn" class="rounded-xl bg-[#648cff] px-3 py-2.5 text-sm font-extrabold">ورود</button>
-            <button type="button" id="learningSignupBtn" class="rounded-xl bg-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ساخت حساب</button>
-          </div>
-          <p id="learningAuthMessage" role="status" class="text-xs text-[#9ba9c3] leading-6"></p>
+          <button type="submit" id="learningStudentStartBtn" class="w-full rounded-xl bg-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ورود بدون ثبت‌نام</button>
+          <p id="learningAuthMessage" role="status" class="text-xs text-[#9ba9c3] leading-6">برای ورود دانش‌آموز فقط نام و کد کلاس لازم است.</p>
         </form>
         <div class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 flex flex-col justify-center">
-          <div class="font-bold text-sm mb-2">امکانات حساب آموزشی</div>
-          <ul class="text-xs text-[#9ba9c3] leading-7 list-disc pr-5">
-            <li>ساخت کلاس و دریافت کد عضویت</li>
-            <li>پیوستن دانش‌آموز به کلاس با کد</li>
-            <li>ذخیره دائمی کلاس‌ها در پایگاه داده</li>
-            <li>دسترسی‌ها بر اساس حساب واردشده و قوانین RLS</li>
-          </ul>
-          <p class="text-[11px] text-amber-200 mt-3">برای ساخت حساب ممکن است لازم باشد ابتدا ایمیل خود را تأیید کنی.</p>
+          <div class="font-bold text-sm mb-2">ورود استاد</div>
+          <p class="text-xs text-[#9ba9c3] leading-7">ورود استاد با رمز اختصاصی و بررسی امن در سرور انجام می‌شود. بخش استاد تا زمان تنظیم Secret سرور فعال نمی‌شود.</p>
+          <p class="text-[11px] text-amber-200 mt-3">ایمیل و ثبت‌نام برای دانش‌آموز حذف شده‌اند؛ دسترسی استاد جداگانه محافظت می‌شود.</p>
         </div>
       </div>
       <div id="learningWorkspace" class="hidden space-y-4">
@@ -2562,35 +2548,22 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       $('learningAuthPanel').classList.toggle('hidden', !!user);
       $('learningWorkspace').classList.toggle('hidden', !user);
       if (!user) return;
-      $('learningUserLabel').textContent = user.user_metadata?.display_name || user.email || 'کاربر واردشده';
+      const isAnonymousStudent = user.is_anonymous === true;
+      $('learningUserLabel').textContent = user.user_metadata?.display_name || 'کاربر واردشده';
+      $('learningCreateClassForm').classList.toggle('hidden', isAnonymousStudent);
       await refreshClasses();
     }
 
-    $('learningAuthForm')?.addEventListener('submit', async (event) => {
+    $('learningStudentAccessForm')?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const email = $('learningEmail').value.trim();
-      const password = $('learningPassword').value;
-      status('در حال ورود…');
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
-      if (error) return status(error.message, 'error');
-      status('ورود موفق بود.', 'success');
-      await renderAuthState(data.session);
-    });
-
-    $('learningSignupBtn')?.addEventListener('click', async () => {
-      const email = $('learningEmail').value.trim();
-      const password = $('learningPassword').value;
       const displayName = $('learningDisplayName').value.trim();
-      if (!email || password.length < 8 || !displayName) {
-        return status('نام نمایشی، ایمیل و رمز عبور حداقل ۸ نویسه‌ای را کامل کن.', 'error');
-      }
-      status('در حال ساخت حساب…');
-      const { data, error } = await db.auth.signUp({
-        email, password, options: { data: { display_name: displayName } }
-      });
-      if (error) return status(error.message, 'error');
-      if (!data.session) return status('حساب ساخته شد. ایمیلت را تأیید کن و سپس وارد شو.', 'success');
-      status('حساب ساخته شد و وارد شدی.', 'success');
+      if (!displayName) return status('نام نمایشی را وارد کن.', 'error');
+      status('در حال ورود دانش‌آموز…');
+      const { data, error } = await db.auth.signInAnonymously({ options: { data: { display_name: displayName } } });
+      if (error) return status('ورود ناشناس انجام نشد: ' + error.message, 'error');
+      const { error: profileError } = await db.auth.updateUser({ data: { display_name: displayName, account_type: 'student' } });
+      if (profileError) console.warn('Student display name update:', profileError.message);
+      status('ورود انجام شد؛ حالا کد کلاس را وارد کن.', 'success');
       await renderAuthState(data.session);
     });
 
@@ -2604,7 +2577,7 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
     $('learningCreateClassForm')?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const { data: { user } } = await db.auth.getUser();
-      if (!user) return workspaceStatus('ابتدا وارد حساب شو.', 'error');
+      if (!user || user.is_anonymous) return workspaceStatus('ساخت کلاس فقط برای حساب تأییدشده استاد فعال است.', 'error');
       const title = $('learningClassTitle').value.trim();
       const subject = $('learningClassSubject').value.trim();
       const description = $('learningClassDescription').value.trim();
