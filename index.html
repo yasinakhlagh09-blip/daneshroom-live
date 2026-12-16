@@ -1215,7 +1215,30 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
 
   showToast(`خوش آمدید ${appState.userName}! وارد کلاس شدید.`, 'success');
 }
+function leaveLiveClassroom() {
+  if (!appState.inClass) return;
 
+  appState.inClass = false;
+
+  if (appState.heartbeatTimer) {
+    clearInterval(appState.heartbeatTimer);
+    appState.heartbeatTimer = null;
+  }
+
+  stopLocalMedia();
+
+  const lobby = document.getElementById('lobbyView');
+  const room = document.getElementById('classroomView');
+
+  if (room) room.classList.add('hidden');
+  if (lobby) lobby.classList.remove('hidden');
+
+  if (appState.socket?.connected) {
+    appState.socket.disconnect();
+  }
+
+  showToast('از کلاس خارج شدید.', 'success');
+}
 
       // =========================================================
       // ۶. مودال ساخت لینک کوتاه جدید
