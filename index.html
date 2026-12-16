@@ -707,8 +707,14 @@
 
         <!-- ۱. پنل تخته سفید هوشمند -->
         <div id="whiteboardPanel" class="flex-1 flex flex-col min-h-0">
-          <!-- نوار ابزار تخته سفید -->
-          <div class="bg-[#121a2d] border-b border-[#26334d] px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <!-- تب ابزارهای تخته سفید؛ ابزارها برای استاد و دانش‌آموز در یک محل -->
+          <div class="shrink-0 px-3 py-2 bg-[#121a2d] border-b border-[#26334d]">
+            <button id="toggleBoardToolsBtn" type="button" aria-expanded="false" aria-controls="boardToolsPanel"
+              class="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#18233a] hover:bg-[#243454] border border-[#344563] text-sm font-extrabold text-[#c7d3ec]">
+              🛠️ ابزارهای تخته <span id="boardToolsChevron">⌄</span>
+            </button>
+          </div>
+          <div id="boardToolsPanel" class="hidden bg-[#121a2d] border-b border-[#26334d] px-3 py-2 flex-col gap-2 shrink-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <button id="toolPenBtn" type="button" data-tool="pen"
                 class="wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#648cff] text-white text-xs font-bold">✏️ قلم</button>
@@ -854,10 +860,7 @@
         <div id="sidebarUsersPanel" class="hidden flex-1 flex flex-col min-h-0 p-3.5 space-y-3 overflow-y-auto">
           <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#26334d]">
             <span class="text-xs font-bold text-[#c7d3ec]">لیست حاضرین کلاس</span>
-            <button id="raiseHandToggleBtn" type="button"
-              class="px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition">
-              ✋ بالا بردن دست
-            </button>
+
           </div>
           <div id="participantsListContainer" class="space-y-2"></div>
         </div>
@@ -2144,24 +2147,16 @@ function leaveLiveClassroom() {
       }
 
       function updateRaiseHandButtonUI() {
-        ['raiseHandToggleBtn', 'raiseHandBottomBtn'].forEach(id => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          const studentCanRaiseHand = appState.inClass && appState.role !== 'teacher';
-          btn.classList.toggle('hidden', !studentCanRaiseHand);
-          btn.disabled = !studentCanRaiseHand;
-          btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
-          btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
-          if (id === 'raiseHandBottomBtn') {
-            btn.className = appState.handRaised
-              ? 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
-              : 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
-          } else {
-            btn.className = appState.handRaised
-              ? 'px-3 py-1.5 rounded-xl bg-[#ffb84d]/20 border border-[#ffb84d] text-xs font-extrabold text-[#ffb84d] transition'
-              : 'px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition';
-          }
-        });
+        const btn = document.getElementById('raiseHandBottomBtn');
+        if (!btn) return;
+        const studentCanRaiseHand = appState.inClass && appState.role !== 'teacher';
+        btn.classList.toggle('hidden', !studentCanRaiseHand);
+        btn.disabled = !studentCanRaiseHand;
+        btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
+        btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
+        btn.className = appState.handRaised
+          ? 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
+          : 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
       }
 
       function renderParticipantsUI() {
@@ -2350,6 +2345,19 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('stageTabBoardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
         document.getElementById('stageTabSlideBtn')?.addEventListener('click', () => switchStageTab('slide'));
 
+        // باز و بسته کردن تب ابزارهای تخته سفید
+        const boardToolsToggle = document.getElementById('toggleBoardToolsBtn');
+        const boardToolsPanel = document.getElementById('boardToolsPanel');
+        boardToolsToggle?.addEventListener('click', () => {
+          if (!boardToolsPanel) return;
+          const opening = boardToolsPanel.classList.contains('hidden');
+          boardToolsPanel.classList.toggle('hidden', !opening);
+          boardToolsPanel.classList.toggle('flex', opening);
+          boardToolsToggle.setAttribute('aria-expanded', String(opening));
+          const chevron = document.getElementById('boardToolsChevron');
+          if (chevron) chevron.textContent = opening ? '⌃' : '⌄';
+        });
+
         // ابزارهای تخته سفید
         document.querySelectorAll('.wb-tool-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2516,7 +2524,6 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
           publishPresence();
           showToast(appState.handRaised ? 'دست شما بالا رفت ✋' : 'دست شما پایین آمد.', 'info');
         };
-        document.getElementById('raiseHandToggleBtn')?.addEventListener('click', toggleRaisedHand);
         document.getElementById('raiseHandBottomBtn')?.addEventListener('click', toggleRaisedHand);
 
         // تغییر Hash آدرس توسط کاربر یا مرورگر
