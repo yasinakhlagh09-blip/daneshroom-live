@@ -354,6 +354,77 @@
             <p class="text-xs text-[#9ba9c3]">در حال دریافت کلاس‌ها…</p>
           </div>
         </div>
+        <section id="learningToolsPanel" class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h3 class="font-extrabold">مرکز مدیریت کلاس</h3><p class="text-xs text-[#9ba9c3] mt-1">تکلیف، آزمون، حضور و غیاب، فایل‌ها و ارتباطات</p></div>
+            <select id="toolsClassSelect" class="rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2 text-sm min-w-[180px]"><option value="">انتخاب کلاس</option></select>
+          </div>
+          <div id="toolsStatus" class="text-xs text-[#9ba9c3]" role="status">برای شروع یک کلاس را انتخاب کن.</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3" open>
+              <summary class="font-bold text-sm cursor-pointer">حضور و غیاب</summary>
+              <form id="attendanceCreateForm" class="space-y-2 mt-3">
+                <input id="attendanceTitle" required maxlength="120" placeholder="عنوان جلسه" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">ایجاد جلسه حضور و غیاب</button>
+              </form>
+              <div id="attendanceList" class="space-y-2 mt-3 text-xs"></div>
+            </details>
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3">
+              <summary class="font-bold text-sm cursor-pointer">تکلیف و ارسال پاسخ</summary>
+              <form id="assignmentCreateForm" class="space-y-2 mt-3">
+                <input id="assignmentTitle" required maxlength="180" placeholder="عنوان تکلیف" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <textarea id="assignmentInstructions" rows="2" placeholder="توضیحات تکلیف" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"></textarea>
+                <input id="assignmentDue" type="datetime-local" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">انتشار تکلیف</button>
+              </form>
+              <div id="assignmentList" class="space-y-2 mt-3 text-xs"></div>
+            </details>
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3">
+              <summary class="font-bold text-sm cursor-pointer">آزمون آنلاین</summary>
+              <form id="quizCreateForm" class="space-y-2 mt-3">
+                <input id="quizTitle" required maxlength="180" placeholder="عنوان آزمون" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <textarea id="quizInstructions" rows="2" placeholder="توضیحات آزمون" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"></textarea>
+                <input id="quizMinutes" type="number" min="1" max="600" placeholder="مدت آزمون (دقیقه)" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">ساخت آزمون</button>
+              </form>
+              <div id="quizList" class="space-y-2 mt-3 text-xs"></div>
+              <p class="text-[11px] text-[#9ba9c3] mt-2">تصحیح و ثبت نمره از پنل استاد انجام می‌شود.</p>
+            </details>
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3">
+              <summary class="font-bold text-sm cursor-pointer">فایل‌های آموزشی</summary>
+              <form id="materialUploadForm" class="space-y-2 mt-3">
+                <input id="materialTitle" required placeholder="عنوان فایل" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <input id="materialFile" type="file" required class="w-full text-xs"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">بارگذاری فایل</button>
+              </form>
+              <div id="materialList" class="space-y-2 mt-3 text-xs"></div>
+            </details>
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3">
+              <summary class="font-bold text-sm cursor-pointer">پیام‌های کلاس</summary>
+              <form id="classMessageForm" class="space-y-2 mt-3">
+                <textarea id="classMessageBody" required maxlength="4000" rows="2" placeholder="پیام خود را بنویس…" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"></textarea>
+                <input id="classMessageRecipient" placeholder="شناسه دانش‌آموز برای پیام خصوصی (اختیاری)" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-xs" dir="ltr"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">ارسال پیام</button>
+              </form>
+              <div id="classMessageList" class="space-y-2 mt-3 text-xs max-h-56 overflow-auto"></div>
+            </details>
+            <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3">
+              <summary class="font-bold text-sm cursor-pointer">اعلان‌ها و آرشیو جلسات</summary>
+              <form id="classNoticeForm" class="space-y-2 mt-3">
+                <input id="classNoticeTitle" required maxlength="180" placeholder="عنوان اعلان" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <textarea id="classNoticeBody" rows="2" maxlength="1000" placeholder="متن اعلان برای اعضای کلاس" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"></textarea>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">ارسال اعلان به کلاس</button>
+              </form>
+              <div id="noticeList" class="space-y-2 mt-3 text-xs"></div>
+              <form id="recordingUploadForm" class="space-y-2 mt-3 border-t border-[#344563] pt-3">
+                <input id="recordingTitle" required placeholder="عنوان ضبط جلسه" class="w-full rounded-lg bg-[#0b1324] border border-[#344563] p-2 text-sm"/>
+                <input id="recordingFile" type="file" accept="video/webm,video/mp4" required class="w-full text-xs"/>
+                <button class="rounded-lg bg-[#648cff] text-white px-3 py-2 text-xs font-bold">بارگذاری ویدئوی ضبط‌شده</button>
+              </form>
+              <div id="recordingList" class="space-y-2 mt-3 text-xs"></div>
+            </details>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -2610,6 +2681,7 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
     async function refreshClasses() {
       const { data: { user } } = await db.auth.getUser();
       if (!user) return;
+      toolsUser = user;
       const list = $('learningClassesList');
       list.innerHTML = '<p class="text-xs text-[#9ba9c3]">در حال دریافت کلاس‌ها…</p>';
       const { data, error } = await db.from('classes')
@@ -2619,8 +2691,17 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         list.innerHTML = '<p class="text-xs text-rose-300">دریافت کلاس‌ها ناموفق بود: ' + escapeText(error.message) + '</p>';
         return;
       }
+      toolsClasses = data || [];
+      const selector = $('toolsClassSelect');
+      if (selector) {
+        const previous = selector.value;
+        selector.innerHTML = '<option value="">انتخاب کلاس</option>' + toolsClasses.map(c => '<option value="'+escapeText(c.id)+'">'+escapeText(c.title)+'</option>').join('');
+        if (toolsClasses.some(c=>c.id===previous)) selector.value=previous;
+        else if (toolsClasses.length===1) selector.value=toolsClasses[0].id;
+      }
       if (!data?.length) {
         list.innerHTML = '<p class="text-xs text-[#9ba9c3]">هنوز کلاسی نداری؛ می‌توانی یک کلاس بسازی یا با کد عضو شوی.</p>';
+        toolsMsg('برای استفاده از امکانات، ابتدا یک کلاس بساز یا عضو شو.');
         return;
       }
       list.innerHTML = data.map(cls => {
@@ -2639,8 +2720,56 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         if (typeof window.setHashCode === 'function') window.setHashCode(code);
         else location.hash = '/' + code;
       }));
+      if (selector?.value) await loadClassTools();
     }
 
+    let toolsClasses = [];
+    let toolsUser = null;
+    const toolsMsg = (message, bad=false) => { const el=$('toolsStatus'); if(el){el.textContent=message;el.className='text-xs '+(bad?'text-rose-300':'text-emerald-300');} };
+    const toolsClassId = () => $('toolsClassSelect')?.value || '';
+    const toolsIsTeacher = () => !!toolsUser && !toolsUser.is_anonymous && toolsClasses.some(c=>c.id===toolsClassId() && c.teacher_id===toolsUser.id);
+    const toolsRun = async (promise, success) => { const {data,error}=await promise; if(error){toolsMsg(error.message,true);return null;} if(success)toolsMsg(success); return data; };
+    async function loadClassTools(){
+      const classId=toolsClassId(); if(!classId)return;
+      const cls=toolsClasses.find(c=>c.id===classId); const teacher=toolsIsTeacher();
+      $('attendanceCreateForm').classList.toggle('hidden',!teacher);
+      $('assignmentCreateForm').classList.toggle('hidden',!teacher);
+      $('quizCreateForm').classList.toggle('hidden',!teacher);
+      $('materialUploadForm').classList.toggle('hidden',!teacher);
+      $('classNoticeForm').classList.toggle('hidden',!teacher);
+      $('recordingUploadForm').classList.toggle('hidden',!teacher);
+      const [att,assign,quizzes,materials,messages,notices,recordings]=await Promise.all([
+        db.from('attendance_sessions').select('id,title,starts_at').eq('class_id',classId).order('starts_at',{ascending:false}),
+        db.from('assignments').select('id,title,instructions,due_at,status,max_score').eq('class_id',classId).order('created_at',{ascending:false}),
+        db.from('quizzes').select('id,title,instructions,status,time_limit_minutes,opens_at,closes_at').eq('class_id',classId).order('created_at',{ascending:false}),
+        db.from('materials').select('id,title,description,file_path,external_url,created_at').eq('class_id',classId).order('created_at',{ascending:false}),
+        db.from('class_messages').select('id,sender_id,recipient_id,body,created_at').eq('class_id',classId).order('created_at',{ascending:false}).limit(40),
+        db.from('class_notifications').select('id,title,body,created_at,read_at').eq('class_id',classId).order('created_at',{ascending:false}).limit(20),
+        db.from('class_recordings').select('id,title,storage_path,created_at').eq('class_id',classId).order('created_at',{ascending:false})
+      ]);
+      const show=(id,html)=>{const el=$(id);if(el)el.innerHTML=html;};
+      show('attendanceList',(att.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2 flex justify-between gap-2"><span>'+escapeText(x.title)+'</span><button data-attendance="'+x.id+'" class="text-[#45d6cf]">ثبت وضعیت</button></div>').join('')||'هنوز جلسه‌ای ثبت نشده.');
+      show('assignmentList',(assign.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><p>'+escapeText(x.instructions||'')+'</p><small>'+escapeText(x.status)+'</small>'+(teacher?'':'<form data-submit-assignment="'+x.id+'" class="mt-2 space-y-1"><textarea required maxlength="4000" class="w-full bg-[#121a2d] rounded p-2" placeholder="پاسخ تکلیف"></textarea><button class="text-[#45d6cf]">ارسال پاسخ</button></form>')+'</div>').join('')||'هنوز تکلیفی نیست.');
+      show('quizList',(quizzes.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><p>'+escapeText(x.instructions||'')+'</p><small>'+escapeText(x.status)+(x.time_limit_minutes?' • '+x.time_limit_minutes+' دقیقه':'')+'</small></div>').join('')||'هنوز آزمونی ثبت نشده.');
+      show('materialList',(materials.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b>'+(x.file_path?'<button data-material="'+escapeText(x.file_path)+'" class="block text-[#45d6cf] mt-1">دریافت فایل</button>':'')+'</div>').join('')||'فایلی بارگذاری نشده.');
+      show('classMessageList',(messages.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><div class="text-[10px] text-[#9ba9c3]">'+(x.sender_id===toolsUser?.id?'شما':'عضو کلاس')+(x.recipient_id?' • خصوصی':' • عمومی')+'</div>'+escapeText(x.body)+'</div>').join('')||'هنوز پیامی نیست.');
+      show('noticeList',(notices.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><p>'+escapeText(x.body)+'</p></div>').join('')||'اعلانی نیست.');
+      show('recordingList',(recordings.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><button data-recording="'+escapeText(x.storage_path)+'" class="block text-[#45d6cf] mt-1">پخش / دریافت ویدئو</button></div>').join('')||'آرشیوی بارگذاری نشده.');
+      if([att,assign,quizzes,materials,messages,notices,recordings].some(x=>x.error))toolsMsg('بعضی بخش‌ها به‌دلیل سطح دسترسی یا خطای ارتباط بارگذاری نشدند.',true);
+      else toolsMsg('اطلاعات کلاس «'+(cls?.title||'')+'» به‌روز شد.');
+    }
+    $('toolsClassSelect')?.addEventListener('change',loadClassTools);
+    $('attendanceCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();const id=toolsClassId();if(!id||!toolsIsTeacher())return toolsMsg('فقط استاد این کلاس می‌تواند جلسه بسازد.',true);const r=await toolsRun(db.from('attendance_sessions').insert({class_id:id,title:$('attendanceTitle').value.trim(),created_by:toolsUser.id}).select().single(),'جلسه حضور و غیاب ساخته شد.');if(r){$('attendanceCreateForm').reset();await loadClassTools();}});
+    $('attendanceList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-attendance]');if(!b)return;const sid=b.dataset.attendance;if(!toolsIsTeacher())return toolsMsg('ثبت حضور فقط برای استاد فعال است.',true);const {data:members,error}=await db.from('class_memberships').select('user_id').eq('class_id',toolsClassId()).eq('status','active');if(error)return toolsMsg(error.message,true);if(!members?.length)return toolsMsg('هنوز دانش‌آموزی عضو کلاس نیست.',true);const rows=[];for(const m of members){const status=prompt('وضعیت برای شناسه '+m.user_id.slice(0,8)+' (present / late / absent / excused):','present');if(!status)continue;if(!['present','late','absent','excused'].includes(status))return toolsMsg('وضعیت واردشده معتبر نیست.',true);rows.push({session_id:sid,student_id:m.user_id,attendance_status:status});}if(rows.length){const r=await toolsRun(db.from('attendance_records').upsert(rows,{onConflict:'session_id,student_id'}),'وضعیت حضور و غیاب ذخیره شد.');if(r)await loadClassTools();}});
+    $('assignmentCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند تکلیف منتشر کند.',true);const due=$('assignmentDue').value;const r=await toolsRun(db.from('assignments').insert({class_id:toolsClassId(),title:$('assignmentTitle').value.trim(),instructions:$('assignmentInstructions').value.trim(),due_at:due?new Date(due).toISOString():null,created_by:toolsUser.id,status:'published'}),'تکلیف منتشر شد.');if(r){$('assignmentCreateForm').reset();await loadClassTools();}});
+    $('assignmentList')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-submit-assignment]');if(!form)return;e.preventDefault();const textValue=form.querySelector('textarea').value.trim();const r=await toolsRun(db.from('assignment_submissions').insert({assignment_id:form.dataset.submitAssignment,student_id:toolsUser.id,submission_text:textValue}),'پاسخ تکلیف ارسال شد.');if(r)form.reset();});
+    $('quizCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند آزمون بسازد.',true);const r=await toolsRun(db.from('quizzes').insert({class_id:toolsClassId(),title:$('quizTitle').value.trim(),instructions:$('quizInstructions').value.trim(),time_limit_minutes:$('quizMinutes').value?Number($('quizMinutes').value):null,created_by:toolsUser.id,status:'published'}).select().single(),'آزمون ساخته و منتشر شد.');if(r){$('quizCreateForm').reset();await loadClassTools();}});
+    $('materialUploadForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند فایل بارگذاری کند.',true);const file=$('materialFile').files[0];if(!file)return; if(file.size>10*1024*1024)return toolsMsg('حداکثر حجم فایل ۱۰ مگابایت است.',true);const path=toolsClassId()+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');const up=await db.storage.from('class-files').upload(path,file,{upsert:false});if(up.error)return toolsMsg(up.error.message,true);const r=await toolsRun(db.from('materials').insert({class_id:toolsClassId(),title:$('materialTitle').value.trim(),file_path:path,uploaded_by:toolsUser.id}),'فایل آموزشی بارگذاری شد.');if(r){$('materialUploadForm').reset();await loadClassTools();}});
+    $('materialList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-material]');if(!b)return;const {data,error}=await db.storage.from('class-files').createSignedUrl(b.dataset.material,300);if(error)return toolsMsg(error.message,true);window.open(data.signedUrl,'_blank','noopener');});
+    $('classMessageForm')?.addEventListener('submit',async e=>{e.preventDefault();const recipient=$('classMessageRecipient').value.trim()||null;const r=await toolsRun(db.from('class_messages').insert({class_id:toolsClassId(),sender_id:toolsUser.id,recipient_id:recipient,body:$('classMessageBody').value.trim()}),'پیام ارسال شد.');if(r){$('classMessageForm').reset();await loadClassTools();}});
+    $('classNoticeForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند اعلان بفرستد.',true);const {data:members,error}=await db.from('class_memberships').select('user_id').eq('class_id',toolsClassId()).eq('status','active');if(error)return toolsMsg(error.message,true);const rows=(members||[]).map(m=>({user_id:m.user_id,class_id:toolsClassId(),actor_id:toolsUser.id,title:$('classNoticeTitle').value.trim(),body:$('classNoticeBody').value.trim()}));if(!rows.length)return toolsMsg('هنوز دانش‌آموزی عضو کلاس نیست.',true);const r=await toolsRun(db.from('class_notifications').insert(rows),'اعلان برای اعضای کلاس ارسال شد.');if(r){$('classNoticeForm').reset();await loadClassTools();}});
+    $('recordingUploadForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند آرشیو بارگذاری کند.',true);const file=$('recordingFile').files[0];if(!file)return;if(file.size>100*1024*1024)return toolsMsg('حداکثر حجم ویدئو ۱۰۰ مگابایت است.',true);const path=toolsClassId()+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');const up=await db.storage.from('class-recordings').upload(path,file,{upsert:false});if(up.error)return toolsMsg(up.error.message,true);const r=await toolsRun(db.from('class_recordings').insert({class_id:toolsClassId(),title:$('recordingTitle').value.trim(),storage_path:path,created_by:toolsUser.id}),'آرشیو جلسه بارگذاری شد.');if(r){$('recordingUploadForm').reset();await loadClassTools();}});
+    $('recordingList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-recording]');if(!b)return;const {data,error}=await db.storage.from('class-recordings').createSignedUrl(b.dataset.recording,600);if(error)return toolsMsg(error.message,true);window.open(data.signedUrl,'_blank','noopener');});
     async function renderAuthState(session) {
       const user = session?.user || (await db.auth.getUser()).data?.user || null;
       $('learningAuthPanel').classList.toggle('hidden', !!user);
