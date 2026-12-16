@@ -981,7 +981,7 @@ function renderClassroomHeaderUI() {
       appState.socket = window.io(
         'https://sailor-kaleidoscopic-hamster.abasthan.app',
         {
-          transports: ['websocket', 'polling'],
+          transports: ['polling', 'websocket'],
           reconnection: true,
           reconnectionDelay: 2000
         }
