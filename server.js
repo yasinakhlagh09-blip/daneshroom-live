@@ -26,6 +26,14 @@ const io = new Server(server, {
 });
 
 const rooms = new Map();
+const roomStates = new Map();
+function getRoomState(name) {
+  if (!roomStates.has(name)) roomStates.set(name, { chatLocked: false, boardLocked: false });
+  return roomStates.get(name);
+}
+function getTeacherPin(code) {
+  return process.env[`TEACHER_PIN_${code.toUpperCase()}`] || process.env.TEACHER_PIN || "";
+}
 
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
@@ -48,10 +56,18 @@ io.on("connection", (socket) => {
 
     const peers = [...room.values()];
 
+    const requestedRole = user.role === "teacher" ? "teacher" : "guest";
+    let verifiedRole = "guest";
+    if (requestedRole === "teacher") {
+      const expectedPin = getTeacherPin(code);
+      if (!expectedPin) return ack({ ok: false, error: "رمز استاد هنوز در تنظیمات امن سرور ثبت نشده است." });
+      if (String(payload.teacherPin || "") !== expectedPin) return ack({ ok: false, error: "رمز مدیریت کلاس اشتباه است." });
+      verifiedRole = "teacher";
+    }
     const currentUser = {
       socketId: socket.id,
       name: String(user.name).slice(0, 60),
-      role: user.role === "teacher" ? "teacher" : "guest"
+      role: verifiedRole
     };
 
     socket.join(roomName);
@@ -62,17 +78,25 @@ io.on("connection", (socket) => {
 
     socket.to(roomName).emit("room:peer-joined", currentUser);
 
-    ack({ ok: true, peers });
+    ack({ ok: true, role: verifiedRole, locks: getRoomState(roomName), peers });
 
   });
 
-  socket.on("room:event", (payload) => {
-    if (!socket.data.room || !payload) return;
-
-    socket.to(socket.data.room).emit("room:event", {
-      ...payload,
-      senderId: socket.id
-    });
+  socket.on("room:event", (payload, ack = () => {}) => {
+    const roomName = socket.data.room;
+    const user = socket.data.user;
+    if (!roomName || !payload || typeof payload.type !== "string" || !user) return ack({ ok: false, error: "رویداد نامعتبر است." });
+    const state = getRoomState(roomName);
+    const teacher = user.role === "teacher";
+    const type = payload.type;
+    const teacherOnly = ["chat-lock", "board-lock", "class-meta", "poll-create", "teacher-mute-user", "teacher-lower-hand"];
+    if (teacherOnly.includes(type) && !teacher) return ack({ ok: false, error: "این عملیات فقط در اختیار استاد است." });
+    if (type === "chat" && state.chatLocked && !teacher) return ack({ ok: false, error: "گفت‌وگوی کلاس توسط استاد قفل شده است." });
+    if (["board-stroke", "board-undo", "board-clear"].includes(type) && state.boardLocked && !teacher) return ack({ ok: false, error: "تخته سفید توسط استاد قفل شده است." });
+    if (type === "chat-lock") state.chatLocked = Boolean(payload.locked);
+    if (type === "board-lock") state.boardLocked = Boolean(payload.locked);
+    socket.to(roomName).emit("room:event", { ...payload, senderId: socket.id });
+    ack({ ok: true, locks: state });
   });
 
   socket.on("disconnect", () => {
@@ -81,6 +105,10 @@ io.on("connection", (socket) => {
     if (!roomName) return;
 
     rooms.get(roomName)?.delete(socket.id);
+    if (rooms.get(roomName)?.size === 0) {
+      rooms.delete(roomName);
+      roomStates.delete(roomName);
+    }
 
     socket.to(roomName).emit("room:peer-left", {
       socketId: socket.id
