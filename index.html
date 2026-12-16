@@ -1114,7 +1114,7 @@ function renderClassroomHeaderUI() {
   const channel = appState.realtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand'];
+    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
     const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
     (async () => {
       if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
@@ -1216,6 +1216,12 @@ function handleIncomingEvent(msg) {
 
           case 'board-laser':
             showRemoteLaser(msg.x, msg.y);
+            break;
+
+          case 'stage-tab':
+            if (msg.tab === 'whiteboard' || msg.tab === 'slides') {
+              switchStageTab(msg.tab, false);
+            }
             break;
 
           case 'slide-select':
@@ -1499,8 +1505,13 @@ function leaveLiveClassroom() {
       // =========================================================
       // ۷. تب‌های صحنه اصلی و سایدبار
       // =========================================================
-      function switchStageTab(tab) {
+      function switchStageTab(tab, syncWithStudents = true) {
+        if (tab !== 'whiteboard' && tab !== 'slides') return;
         appState.stageTab = tab;
+        // فقط تغییر تب استاد برای همه دانش‌آموزان کلاس ارسال می‌شود.
+        if (syncWithStudents && appState.inClass && appState.role === 'teacher') {
+          broadcastEvent({ type: 'stage-tab', tab });
+        }
         const wbBtn = document.getElementById('stageTabBoardBtn');
         const slBtn = document.getElementById('stageTabSlideBtn');
         const wbPanel = document.getElementById('whiteboardPanel');
@@ -2136,6 +2147,9 @@ function leaveLiveClassroom() {
         ['raiseHandToggleBtn', 'raiseHandBottomBtn'].forEach(id => {
           const btn = document.getElementById(id);
           if (!btn) return;
+          const studentCanRaiseHand = appState.inClass && appState.role !== 'teacher';
+          btn.classList.toggle('hidden', !studentCanRaiseHand);
+          btn.disabled = !studentCanRaiseHand;
           btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
           btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
           if (id === 'raiseHandBottomBtn') {
@@ -2495,7 +2509,7 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
 
         // هر دو دکمه، وضعیت مشترک دست را تغییر می‌دهند.
         const toggleRaisedHand = () => {
-          if (!appState.inClass) return;
+          if (!appState.inClass || appState.role === 'teacher') return;
           appState.handRaised = !appState.handRaised;
           updateRaiseHandButtonUI();
           renderParticipantsUI();
