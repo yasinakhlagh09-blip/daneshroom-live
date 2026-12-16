@@ -2294,6 +2294,7 @@ async function joinServerRoom(teacherPin = '') {
           updateConnectionStatusUI();
           initRealtimeTransport();
         } catch (err) {
+          console.error('INIT ERROR:', err);
           showToast('خطای غیرمنتظره رخ داد؛ لطفاً صفحه را تازه کنید.', 'error');
         }
       });
