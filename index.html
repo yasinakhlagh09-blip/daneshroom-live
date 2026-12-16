@@ -205,6 +205,42 @@
         radial-gradient(circle at 50% 45%, rgba(139,124,255,.14), transparent 58%),
         linear-gradient(135deg, #090d18, #131d33);
     }
+    #whiteboardPanel.wb-fullscreen-fallback {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 99999 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      background: #0b1020 !important;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #whiteboardPanel:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #0b1020;
+    }
+    #whiteboardPanel.wb-fullscreen-fallback > #whiteboardCanvasWrap,
+    #whiteboardPanel:fullscreen > #whiteboardCanvasWrap {
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    #whiteboardPanel.wb-fullscreen-fallback > div:first-child {
+      max-height: 34dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    body.wb-no-scroll { overflow: hidden !important; }
+    @media (max-width: 640px) {
+      #whiteboardPanel.wb-fullscreen-fallback > div:first-child {
+        padding: 8px;
+        gap: 6px;
+      }
+      #toggleBoardFullscreenBtn { position: sticky; top: 0; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -626,6 +662,10 @@
               <button id="toggleBoardLockBtn" type="button"
                 class="hidden px-2.5 py-1.5 rounded-lg bg-[#ffb84d]/15 hover:bg-[#ffb84d]/25 border border-[#ffb84d]/40 text-xs font-bold text-[#ffb84d]">
                 🔒 قفل تخته
+              </button>
+              <button id="toggleBoardFullscreenBtn" type="button" aria-pressed="false"
+                class="px-2.5 py-1.5 rounded-lg bg-[#45d6cf]/15 hover:bg-[#45d6cf]/25 border border-[#45d6cf]/40 text-xs font-bold text-[#7de9e2]">
+                ⛶ تمام‌صفحه
               </button>
             </div>
           </div>
@@ -1482,6 +1522,59 @@ function leaveLiveClassroom() {
         canvas.height = Math.floor(rect.height);
         redrawWhiteboard();
       }
+
+      const boardFullscreenButton = document.getElementById('toggleBoardFullscreenBtn');
+      const whiteboardPanel = document.getElementById('whiteboardPanel');
+
+      function updateBoardFullscreenButton() {
+        if (!boardFullscreenButton || !whiteboardPanel) return;
+        const active = document.fullscreenElement === whiteboardPanel || whiteboardPanel.classList.contains('wb-fullscreen-fallback');
+        boardFullscreenButton.textContent = active ? '⤢ خروج از تمام‌صفحه' : '⛶ تمام‌صفحه';
+        boardFullscreenButton.setAttribute('aria-pressed', String(active));
+        document.body.classList.toggle('wb-no-scroll', active);
+      }
+
+      async function toggleBoardFullscreen() {
+        if (!whiteboardPanel) return;
+        const active = document.fullscreenElement === whiteboardPanel || whiteboardPanel.classList.contains('wb-fullscreen-fallback');
+        if (active) {
+          if (document.fullscreenElement === whiteboardPanel && document.exitFullscreen) {
+            try { await document.exitFullscreen(); } catch (error) { console.warn('Exit fullscreen:', error); }
+          }
+          whiteboardPanel.classList.remove('wb-fullscreen-fallback');
+          updateBoardFullscreenButton();
+          requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 80));
+          return;
+        }
+        if (whiteboardPanel.requestFullscreen) {
+          try {
+            await whiteboardPanel.requestFullscreen();
+          } catch (error) {
+            console.info('Native fullscreen unavailable; using mobile layout mode.', error);
+            whiteboardPanel.classList.add('wb-fullscreen-fallback');
+          }
+        } else {
+          whiteboardPanel.classList.add('wb-fullscreen-fallback');
+        }
+        updateBoardFullscreenButton();
+        requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 120));
+      }
+
+      if (boardFullscreenButton) {
+        boardFullscreenButton.addEventListener('click', toggleBoardFullscreen);
+      }
+      document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement !== whiteboardPanel) {
+          whiteboardPanel?.classList.remove('wb-fullscreen-fallback');
+        }
+        updateBoardFullscreenButton();
+        requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 80));
+      });
+      window.addEventListener('orientationchange', () => {
+        if (document.fullscreenElement === whiteboardPanel || whiteboardPanel?.classList.contains('wb-fullscreen-fallback')) {
+          setTimeout(resizeWhiteboardCanvas, 220);
+        }
+      });
 
       function selectBoardTool(toolName) {
         appState.tool = toolName;
