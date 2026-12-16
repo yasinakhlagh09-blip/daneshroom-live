@@ -22,11 +22,11 @@
               panel: '#121a2d',
               panel2: '#18233a',
               line: '#26334d',
-              blue: '#648cff',
-              cyan: '#45d6cf',
-              red: '#ff657a',
-              amber: '#ffb84d',
-              emerald: '#34d399',
+              blue: '#8b7cff',
+              cyan: '#4de1c1',
+              red: '#ff6685',
+              amber: '#ffc36b',
+              emerald: '#4de1a1',
             }
           }
         }
@@ -139,6 +139,63 @@
         height: 58vh;
         min-height: 260px;
       }
+    }
+    /* تم رنگی تازه: Midnight Aurora */
+    :root {
+      color-scheme: dark;
+      --app-bg: #090d18;
+      --app-panel: #131a2b;
+      --app-panel-raised: #1b2540;
+      --app-line: #303b59;
+      --app-violet: #8b7cff;
+      --app-mint: #4de1c1;
+      --app-text: #f2f5ff;
+      --app-muted: #aab6d0;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(139,124,255,.16), transparent 34%),
+        radial-gradient(ellipse at 92% 18%, rgba(77,225,193,.11), transparent 32%),
+        linear-gradient(145deg, #090d18 0%, #0d1424 52%, #10172a 100%);
+      color: var(--app-text);
+    }
+    ::selection { background: rgba(139,124,255,.38); color: #fff; }
+    ::-webkit-scrollbar-track { background: #090d18; }
+    ::-webkit-scrollbar-thumb { background: #3a4567; }
+    ::-webkit-scrollbar-thumb:hover { background: #59658c; }
+    [class*="bg-[#0b1020]"], [class*="bg-[#0b1324]"] { background-color: #0d1424 !important; }
+    [class*="bg-[#121a2d]"] { background-color: #131a2b !important; }
+    [class*="bg-[#18233a]"] { background-color: #1b2540 !important; }
+    [class*="border-[#26334d]"], [class*="border-[#344563]"] { border-color: #303b59 !important; }
+    [class*="text-[#9ba9c3]"], [class*="text-[#c7d3ec]"] { color: #aab6d0 !important; }
+    [class*="from-[#648cff]"] {
+      --tw-gradient-from: #8b7cff var(--tw-gradient-from-position) !important;
+      --tw-gradient-to: rgb(139 124 255 / 0) var(--tw-gradient-to-position) !important;
+      --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+    }
+    [class*="to-[#45d6cf]"] { --tw-gradient-to: #4de1c1 var(--tw-gradient-to-position) !important; }
+    [class*="bg-[#648cff]"] { background-color: #7969ef !important; }
+    [class*="bg-[#45d6cf]"] { background-color: #4de1c1 !important; }
+    [class*="text-[#45d6cf]"] { color: #63ecd0 !important; }
+    [class*="border-[#45d6cf]"] { border-color: #4de1c1 !important; }
+    #lobbyView > header {
+      border-color: rgba(139,124,255,.25);
+      background: linear-gradient(115deg, rgba(27,37,64,.94), rgba(19,26,43,.78));
+      box-shadow: 0 20px 60px rgba(0,0,0,.28), 0 0 35px rgba(139,124,255,.07);
+    }
+    #learningPortal {
+      border-color: rgba(139,124,255,.28);
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(77,225,193,.12), transparent 38%),
+        radial-gradient(ellipse at 0% 100%, rgba(139,124,255,.15), transparent 42%),
+        linear-gradient(145deg, #172139, #101827);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+    label:has(input:focus-visible) { outline-color: #4de1c1; }
+    .slide-display-stage {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(139,124,255,.14), transparent 58%),
+        linear-gradient(135deg, #090d18, #131d33);
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
