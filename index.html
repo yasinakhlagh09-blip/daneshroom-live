@@ -782,8 +782,7 @@
   </div>
 
   <!-- کتابخانه سبک MQTT برای همگام‌سازی بین دستگاه‌ها (با محافظت کامل در صورت عدم دسترسی) -->
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1043,21 +1042,7 @@ function renderClassroomHeaderUI() {
     }
   } catch (e) {}
 
-  // روش جایگزین در صورت قطع بودن سرور
-  try {
-    if (
-      (!appState.socket || !appState.socket.connected) &&
-      appState.mqttClient &&
-      appState.mqttClient.connected
-    ) {
-      const topic = `daneshroom/v1/room/${appState.currentCode}`;
-      appState.mqttClient.publish(
-        topic,
-        JSON.stringify(envelope),
-        { qos: 0 }
-      );
-    }
-  } catch (e) {}
+  // رویدادهای کلاس فقط از سرور احراز هویت‌شده عبور می‌کنند.
 }
 
       function handleIncomingEvent(msg) {
@@ -1263,50 +1248,8 @@ function renderClassroomHeaderUI() {
     }
   } catch (e) {}
 
-  // ارتباط MQTT قبلی
-  try {
-    if (typeof window.mqtt !== 'undefined') {
-      const client = window.mqtt.connect(
-        'wss://broker.emqx.io:8084/mqtt',
-        {
-          clientId: 'dr_' + Math.random().toString(16).slice(2, 10),
-          clean: true,
-          reconnectPeriod: 4000,
-          connectTimeout: 5000
-        }
-      );
-
-      appState.mqttClient = client;
-
-      client.on('connect', () => {
-        appState.mqttConnected = true;
-        updateConnectionStatusUI();
-
-        try {
-          client.subscribe('daneshroom/v1/room/+');
-        } catch (e) {}
-      });
-
-      client.on('message', (_topic, payload) => {
-        try {
-          handleIncomingEvent(JSON.parse(payload.toString()));
-        } catch (e) {}
-      });
-
-      client.on('close', () => {
-        appState.mqttConnected = false;
-        updateConnectionStatusUI();
-      });
-
-      client.on('error', () => {
-        appState.mqttConnected = false;
-        updateConnectionStatusUI();
-      });
-    }
-  } catch (e) {
-    appState.mqttConnected = false;
-    updateConnectionStatusUI();
-  }
+  appState.mqttConnected = false;
+  updateConnectionStatusUI();
 }
 
       // =========================================================
