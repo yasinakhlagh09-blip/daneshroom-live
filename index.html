@@ -1286,7 +1286,7 @@ function leaveLiveClassroom() {
       // =========================================================
       function switchStageTab(tab) {
         appState.stageTab = tab;
-        const wbBtn = document.getElementById('stageTabWhiteboardBtn');
+        const wbBtn = document.getElementById('stageTabBoardBtn');
         const slBtn = document.getElementById('stageTabSlideBtn');
         const wbPanel = document.getElementById('whiteboardPanel');
         const slPanel = document.getElementById('slideSharePanel');
@@ -2182,7 +2182,7 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('cameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
 
         // تب‌های صحنه اصلی
-        document.getElementById('stageTabWhiteboardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
+        document.getElementById('stageTabBoardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
         document.getElementById('stageTabSlideBtn')?.addEventListener('click', () => switchStageTab('slide'));
 
         // ابزارهای تخته سفید
