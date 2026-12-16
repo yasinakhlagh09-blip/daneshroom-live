@@ -785,7 +785,15 @@
           });
         }
       }
+function renderClassroomHeaderUI() {
+  const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
 
+  const titleEl = document.getElementById('classroomClassTitle');
+  const codeEl = document.getElementById('classroomClassCode');
+
+  if (titleEl) titleEl.textContent = cls.title;
+  if (codeEl) codeEl.textContent = cls.code;
+}
       // =========================================================
       // ۴. همگام‌سازی زنده (BroadcastChannel + MQTT با محافظت کامل)
       // =========================================================
