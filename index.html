@@ -1292,13 +1292,13 @@ function leaveLiveClassroom() {
         const slPanel = document.getElementById('slideSharePanel');
 
         const isWb = tab === 'whiteboard';
-        wbPanel.classList.toggle('hidden', !isWb);
-        slPanel.classList.toggle('hidden', isWb);
+        if (wbPanel) wbPanel.classList.toggle('hidden', !isWb);
+        if (slPanel) slPanel.classList.toggle('hidden', isWb);
 
-        wbBtn.className = isWb
+        if (wbBtn) wbBtn.className = isWb
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
-        slBtn.className = !isWb
+        if (slBtn) slBtn.className = !isWb
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
 
@@ -1700,6 +1700,13 @@ function leaveLiveClassroom() {
         if (cam) cam.textContent = appState.cameraEnabled ? '📷 خاموش‌کردن دوربین' : '📷 روشن‌کردن دوربین';
         const status = document.getElementById('localMediaStatus');
         if (status) status.textContent = `${appState.cameraEnabled ? 'دوربین روشن' : 'دوربین خاموش'} · ${appState.micEnabled ? 'میکروفون روشن' : 'میکروفون خاموش'}`;
+
+        const mobileMic = document.getElementById('mobileMicToggleBtn');
+        const mobileCam = document.getElementById('mobileCameraToggleBtn');
+        const mobileStart = document.getElementById('mobileMediaStartBtn');
+        if (mobileMic) mobileMic.textContent = appState.micEnabled ? '🎙️ قطع میکروفون' : '🔇 روشن‌کردن میکروفون';
+        if (mobileCam) mobileCam.textContent = appState.cameraEnabled ? '📷 خاموش‌کردن دوربین' : '📷 روشن‌کردن دوربین';
+        if (mobileStart) mobileStart.textContent = appState.localMediaStream ? '✓ دوربین و میکروفون فعال‌اند' : '🎥 روشن‌کردن دوربین و میکروفون';
       }
 
       function stopLocalMedia() {
@@ -1716,6 +1723,7 @@ function leaveLiveClassroom() {
         });
         appState.micEnabled = true;
         appState.cameraEnabled = true;
+        updateLocalMediaButtons();
       }
 
       function toggleLocalMic() {
@@ -2010,21 +2018,27 @@ mobileToolsBtn?.addEventListener('click', () => {
   mobileToolsMenu?.classList.toggle('flex');
 });
 
-// اتصال دکمه‌های موبایل به دکمه‌های اصلی
-document.getElementById('mobileMediaStartBtn')?.addEventListener('click', () => {
-  document.getElementById('mediaStartBtn')?.click();
-});
+// کنترل مستقیم رسانه و لینک در منوی موبایل
+document.getElementById('mobileMediaStartBtn')?.addEventListener('click', startLocalMedia);
 
 document.getElementById('mobileMicToggleBtn')?.addEventListener('click', () => {
-  document.getElementById('micToggleBtn')?.click();
+  if (!appState.localMediaStream) {
+    showToast('ابتدا دوربین و میکروفون را فعال کنید.', 'info');
+    return;
+  }
+  toggleLocalMic();
 });
 
 document.getElementById('mobileCameraToggleBtn')?.addEventListener('click', () => {
-  document.getElementById('cameraToggleBtn')?.click();
+  if (!appState.localMediaStream) {
+    showToast('ابتدا دوربین و میکروفون را فعال کنید.', 'info');
+    return;
+  }
+  toggleLocalCamera();
 });
 
 document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
-  document.getElementById('roomCopyLinkBtn')?.click();
+  copyToClipboardSafe(getShortLinkUrl(appState.currentCode));
 }); 
         // مودال ساخت لینک کوتاه
         document.getElementById('openCreateLinkModalBtn')?.addEventListener('click', openCreateLinkModal);
