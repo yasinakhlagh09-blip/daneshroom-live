@@ -299,6 +299,7 @@
   <!-- ========================================================= -->
   <div id="classroomView" class="hidden h-screen flex flex-col bg-[#080d1a] overflow-hidden">
     <!-- نوار بالایی کلاس -->
+    <header class="relative h-14 sm:h-16
     <header class="h-14 sm:h-16 bg-[#121a2d] border-b border-[#26334d] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-20">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#648cff] to-[#45d6cf] grid place-items-center text-[#071326] font-black text-base shrink-0">
@@ -321,7 +322,29 @@
           </div>
         </div>
       </div>
+<button id="mobileToolsBtn" type="button"
+  <div id="mobileToolsMenu"
+  class="hidden sm:hidden absolute top-14 left-2 right-2 z-50 bg-[#121a2d] border border-[#344563] rounded-xl p-3 shadow-xl flex-col gap-2">
 
+  <button id="mobileMediaStartBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+    🎥 روشن‌کردن دوربین و میکروفون
+  </button>
+
+  <button id="mobileMicToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+    🎙️ قطع میکروفون
+  </button>
+
+  <button id="mobileCameraToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+    📷 خاموش‌کردن دوربین
+  </button>
+
+  <button id="mobileCopyLinkBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+    🔗 کپی لینک
+  </button>
+</div>
+  class="sm:hidden px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-white text-xs font-bold">
+  ☰ ابزارهای کلاس
+</button>
      <div class="hidden sm:flex items-center gap-2 shrink-0 flex-wrap justify-end">
         <div id="roomLivePill" class="hidden xl:flex items-center gap-1.5 text-[11px] bg-[#0b1324] border border-[#26334d] px-3 py-1.5 rounded-xl text-[#c7d3ec]">
           <span id="roomLiveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -1994,6 +2017,31 @@ function leaveLiveClassroom() {
       // ۱۱. اتصال صریح همه رویدادها (DOM Event Listeners)
       // =========================================================
       function bindAllEvents() {
+       // منوی ابزارهای موبایل
+const mobileToolsBtn = document.getElementById('mobileToolsBtn');
+const mobileToolsMenu = document.getElementById('mobileToolsMenu');
+
+mobileToolsBtn?.addEventListener('click', () => {
+  mobileToolsMenu?.classList.toggle('hidden');
+  mobileToolsMenu?.classList.toggle('flex');
+});
+
+// اتصال دکمه‌های موبایل به دکمه‌های اصلی
+document.getElementById('mobileMediaStartBtn')?.addEventListener('click', () => {
+  document.getElementById('mediaStartBtn')?.click();
+});
+
+document.getElementById('mobileMicToggleBtn')?.addEventListener('click', () => {
+  document.getElementById('micToggleBtn')?.click();
+});
+
+document.getElementById('mobileCameraToggleBtn')?.addEventListener('click', () => {
+  document.getElementById('cameraToggleBtn')?.click();
+});
+
+document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
+  document.getElementById('roomCopyLinkBtn')?.click();
+}); 
         // مودال ساخت لینک کوتاه
         document.getElementById('openCreateLinkModalBtn')?.addEventListener('click', openCreateLinkModal);
         document.getElementById('closeCreateLinkModalBtn')?.addEventListener('click', closeCreateLinkModal);
