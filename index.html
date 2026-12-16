@@ -140,6 +140,12 @@
         min-height: 260px;
       }
     }
+    #slideSharePanel:fullscreen {
+      background: #080d1a; width: 100vw; height: 100vh; max-width: none; padding: 12px;
+    }
+    #slideSharePanel:fullscreen > div { height: 100%; }
+    #slideSharePanel:fullscreen #slideDisplayStage { min-height: 0; flex: 1 1 auto; }
+    #slideSharePanel:fullscreen .slide-display-image { object-fit: contain; }
     /* تم رنگی تازه: Midnight Aurora */
     :root {
       color-scheme: dark;
@@ -665,6 +671,7 @@
                   🖼️ بارگذاری اسلاید / تصویر
                   <input id="uploadSlideFileInput" type="file" accept="image/*" class="hidden" />
                 </label>
+                <button id="slideFullscreenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#45d6cf]/15 hover:bg-[#45d6cf]/25 border border-[#45d6cf]/40 text-[#45d6cf] text-xs font-bold transition" aria-label="نمایش تمام صفحه اسلاید">⛶ تمام‌صفحه</button>
               </div>
 
               <!-- تعویض اسلایدهای آماده و بارگذاری‌شده -->
@@ -1592,6 +1599,7 @@ function leaveLiveClassroom() {
           banner.classList.toggle('hidden', !appState.boardLocked);
         }
         if (btn) {
+          btn.classList.toggle('hidden', appState.role !== 'teacher');
           btn.textContent = appState.boardLocked ? '🔓 باز کردن تخته' : '🔒 قفل تخته';
         }
       }
@@ -2000,6 +2008,7 @@ function leaveLiveClassroom() {
         const sendBtn = document.getElementById('chatSendBtn');
 
         if (lockBtn) {
+          lockBtn.classList.toggle('hidden', appState.role !== 'teacher');
           lockBtn.textContent = appState.chatLocked ? '🔓 باز کردن چت' : '🔒 قفل چت';
         }
 
@@ -2472,6 +2481,27 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
 
         // اشتراک صفحه‌نمایش و بارگذاری اسلاید
         document.getElementById('startScreenShareBtn')?.addEventListener('click', startScreenShareSafe);
+
+        const slideFullscreenBtn = document.getElementById('slideFullscreenBtn');
+        const slidePanelForFullscreen = document.getElementById('slideSharePanel');
+        const updateSlideFullscreenButton = () => {
+          if (!slideFullscreenBtn) return;
+          const active = document.fullscreenElement === slidePanelForFullscreen;
+          slideFullscreenBtn.textContent = active ? '⤢ خروج از تمام‌صفحه' : '⛶ تمام‌صفحه';
+          slideFullscreenBtn.setAttribute('aria-label', active ? 'خروج از حالت تمام صفحه' : 'نمایش تمام صفحه اسلاید');
+        };
+        slideFullscreenBtn?.addEventListener('click', async () => {
+          if (!slidePanelForFullscreen) return;
+          try {
+            if (document.fullscreenElement === slidePanelForFullscreen) await document.exitFullscreen();
+            else if (!document.fullscreenElement && slidePanelForFullscreen.requestFullscreen) await slidePanelForFullscreen.requestFullscreen();
+            else showToast('تمام‌صفحه در این مرورگر پشتیبانی نمی‌شود.', 'warn');
+          } catch (err) {
+            showToast('فعال‌سازی تمام‌صفحه ممکن نشد؛ مرورگر را بررسی کنید.', 'warn');
+          }
+          updateSlideFullscreenButton();
+        });
+        document.addEventListener('fullscreenchange', updateSlideFullscreenButton);
 
         document.getElementById('uploadSlideFileInput')?.addEventListener('change', (e) => {
           const input = e.target;
