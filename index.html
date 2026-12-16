@@ -429,14 +429,7 @@
               <input id="teacherNameInput" type="text" maxlength="36" placeholder="مثلاً: استاد حسینی"
                 class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
             </div>
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <label for="teacherPinInput" class="text-xs font-bold text-[#c7d3ec]">رمز مدیریت کلاس (PIN)</label>
-                <span class="text-[10px] text-[#9ba9c3]">رمز توسط مدیر سامانه تنظیم می‌شود</span>
-              </div>
-              <input id="teacherPinInput" type="password" maxlength="16" dir="ltr" placeholder="رمز استاد را وارد کنید"
-                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white font-mono text-center tracking-widest outline-none transition" />
-            </div>
+            <p class="text-xs leading-6 text-[#9ba9c3]">دسترسی استاد از حساب آموزشی و مالکیت کلاس بررسی می‌شود؛ رمز جداگانه‌ای لازم نیست.</p>
             <button id="enterAsTeacherBtn" type="submit"
               class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-gradient-to-l from-[#45d6cf] to-[#34d399] hover:opacity-95 text-[#071326] shadow-lg shadow-emerald-500/20 transition">
               ورود به کلاس با دسترسی استاد
@@ -444,7 +437,7 @@
           </form>
 
           <div class="pt-2 border-t border-[#26334d] text-[11px] text-[#9ba9c3] leading-relaxed">
-            راهنما: دانش‌آموزان فقط با وارد کردن نام وارد می‌شوند و استاد با رمز مدیریت به کنترل‌های قفل تخته، قفل چت، مدیریت حاضرین و نظرسنجی زنده دسترسی دارد.
+            راهنما: برای ورود زنده، ابتدا با حساب آموزشی وارد شو و عضو کلاس باش؛ کنترل‌های استاد فقط برای مالک همان کلاس فعال است.
           </div>
         </div>
       </div>
@@ -924,14 +917,13 @@
         const rDot = document.getElementById('roomLiveDot');
         const rTxt = document.getElementById('roomLiveText');
 
-        const label = appState.mqttConnected
-          ? 'آنلاین (BroadcastChannel + MQTT)'
-          : 'آنلاین محلی / همگام‌سازی آماده';
+        const connected = Boolean(appState.realtimeChannel);
+        const label = connected ? 'متصل به کلاس (Supabase Realtime)' : 'برای ورود زنده، وارد حساب آموزشی شو';
 
-        if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${appState.mqttConnected ? 'bg-emerald-400' : 'bg-[#45d6cf]'}`;
+        if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-[#64748b]'}`;
         if (txt) txt.textContent = label;
-        if (rDot) rDot.className = `w-2 h-2 rounded-full ${appState.mqttConnected ? 'bg-emerald-400' : 'bg-[#45d6cf]'}`;
-        if (rTxt) rTxt.textContent = appState.mqttConnected ? 'متصل به شبکه زنده' : 'همگام‌سازی فعال';
+        if (rDot) rDot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-[#64748b]'}`;
+        if (rTxt) rTxt.textContent = connected ? 'متصل به شبکه زنده' : 'ورود لازم است';
       }
 
       // =========================================================
@@ -1260,7 +1252,7 @@ async function joinServerRoom() {
       if (payload) handleIncomingEvent({ ...payload, senderId: null });
     })
     .on('broadcast', { event: 'teacher-control' }, ({ payload }) => {
-      if (payload) handleIncomingEvent({ ...payload, senderId: null });
+      if (payload) handleIncomingEvent({ ...payload, senderId: null, _teacherVerified: true });
     })
     .on('presence', { event: 'sync' }, () => {
       const state = channel.presenceState();
