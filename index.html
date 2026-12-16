@@ -2131,7 +2131,8 @@ async function joinServerRoom(teacherPin = '') {
           }
           enterLiveClassroom(name, 'teacher', pin);
         });
-
+console.log('LEAVE TYPE:', typeof leaveLiveClassroom);
+console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('leaveClassroomBtn')?.addEventListener('click', leaveLiveClassroom);
         document.getElementById('mediaStartBtn')?.addEventListener('click', startLocalMedia);
         document.getElementById('mediaStopBtn')?.addEventListener('click', stopLocalMedia);
