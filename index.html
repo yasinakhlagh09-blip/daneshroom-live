@@ -1053,7 +1053,7 @@ function renderClassroomHeaderUI() {
   } catch (e) {}
 }
 
-function handleIncomingEvent(msg) {function handleIncomingEvent(msg) {
+function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
@@ -1195,7 +1195,6 @@ function handleIncomingEvent(msg) {function handleIncomingEvent(msg) {
 }
 
 // =========================================================
-      // ۵. ورود به کلاس// =========================================================
       // ۵. ورود به کلاس (مهمان و استاد) و خروج
       // =========================================================
       function switchEntryTab(mode) {
@@ -1321,7 +1320,7 @@ async function joinServerRoom() {
   return { ok: true, role: appState.role };
 }
 
-async function enterLiveClassroomasync function enterLiveClassroom(name, role, teacherPin = '') {
+async function enterLiveClassroom(name, role, teacherPin = '') {
   appState.userName = name.trim();
   appState.role = role;
 
