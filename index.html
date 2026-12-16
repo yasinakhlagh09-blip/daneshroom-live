@@ -465,7 +465,7 @@
                 <span id="lobbyClassStatusText">کلاس آماده برگزاری است</span>
               </div>
               <h1 id="lobbyClassTitle" class="text-2xl sm:text-3xl font-black text-white">دهم ریاضی ۱</h1>
-              <p class="text-xs text-[#9ba9c3] mt-1">کلاس آنلاین تعاملی با تخته سفید هم‌زمان، ارائه اسلاید، چت و نظرسنجی</p>
+              <p class="text-xs text-[#9ba9c3] mt-1">کلاس آنلاین تعاملی با تخته سفید هم‌زمان، ارائه اسلاید و گفت‌وگوی زنده</p>
             </div>
             <div class="text-left shrink-0">
               <div class="text-[11px] text-[#9ba9c3] mb-1">کد کوتاه</div>
@@ -509,11 +509,6 @@
             <div class="text-xl mb-1">🖥️</div>
             <div class="text-xs font-bold">اسلاید و صفحه</div>
             <div class="text-[11px] text-[#9ba9c3] mt-0.5">اشتراک صفحه و تصویر</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-[#10182a] border border-[#26334d]">
-            <div class="text-xl mb-1">📊</div>
-            <div class="text-xs font-bold">نظرسنجی زنده</div>
-            <div class="text-[11px] text-[#9ba9c3] mt-0.5">رأی‌گیری درصدی لحظه‌ای</div>
           </div>
         </div>
       </div>
@@ -809,10 +804,10 @@
           </div>
         </div>
 
-      <!-- سایدبار راست: گفت‌وگو، حاضرین، نظرسنجی -->
+      <!-- سایدبار راست: گفت‌وگو و حاضرین -->
       <aside class="w-full lg:w-[370px] xl:w-[400px] h-[46vh] lg:h-auto bg-[#121a2d] border-t lg:border-t-0 lg:border-r border-[#26334d] flex flex-col shrink-0">
         <!-- تب‌های سایدبار -->
-        <div class="grid grid-cols-3 bg-[#0e1526] border-b border-[#26334d] p-1.5 gap-1 shrink-0">
+        <div class="grid grid-cols-2 bg-[#0e1526] border-b border-[#26334d] p-1.5 gap-1 shrink-0">
           <button id="sidebarTabChatBtn" type="button"
             class="py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition">
             💬 گفت‌وگو
@@ -820,11 +815,6 @@
           <button id="sidebarTabUsersBtn" type="button"
             class="py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition">
             👥 حاضرین (<span id="sidebarUsersCount">1</span>)
-          </button>
-          <button id="sidebarTabPollBtn" type="button"
-            class="py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition relative">
-            📊 نظرسنجی
-            <span id="pollBadgeDot" class="hidden w-2 h-2 rounded-full bg-[#ff657a] inline-block mr-1"></span>
           </button>
         </div>
 
@@ -872,33 +862,12 @@
           <div id="participantsListContainer" class="space-y-2"></div>
         </div>
 
-        <!-- ۳. تب نظرسنجی -->
-        <div id="sidebarPollPanel" class="hidden flex-1 overflow-y-auto p-3.5 space-y-4">
-          <!-- فرم ساخت نظرسنجی (مخصوص استاد) -->
-          <form id="createPollForm" class="hidden bg-[#0b1324] border border-[#26334d] rounded-2xl p-3.5 space-y-2.5">
-            <div class="text-xs font-extrabold text-[#45d6cf]">➕ ساخت نظرسنجی زنده</div>
-            <input id="pollQuestionInput" type="text" maxlength="120" placeholder="سوال نظرسنجی..."
-              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-xl px-3 py-2 text-xs text-white outline-none" />
-            <input id="pollOption1Input" type="text" maxlength="60" placeholder="گزینه ۱"
-              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
-            <input id="pollOption2Input" type="text" maxlength="60" placeholder="گزینه ۲"
-              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
-            <input id="pollOption3Input" type="text" maxlength="60" placeholder="گزینه ۳ (اختیاری)"
-              class="w-full bg-[#121a2d] border border-[#2c3a56] rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
-            <button id="publishPollBtn" type="submit"
-              class="w-full py-2.5 rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] text-[#071326] font-extrabold text-xs hover:opacity-95 transition">
-              انتشار نظرسنجی برای کلاس
-            </button>
-          </form>
-
-          <div id="pollDisplayContainer" class="space-y-3">
-            <div class="text-center text-xs text-[#9ba9c3] bg-[#0b1324] border border-[#26334d] rounded-2xl p-6">
-              هنوز نظرسنجی فعالی در این کلاس منتشر نشده است.
-            </div>
-          </div>
-        </div>
       </aside>
     </section>
+    <button id="raiseHandBottomBtn" type="button" aria-pressed="false"
+      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition">
+      ✋ بالا بردن دست
+    </button>
     </div>
   </div>
 
@@ -969,12 +938,11 @@
         localMediaStream: null,
         micEnabled: true,
         cameraEnabled: true,
-        // چت و حاضرین و نظرسنجی
+        // چت و حاضرین
         chatLocked: false,
         messages: [],
         participants: {},
         handRaised: false,
-        poll: null,
         // همگام‌سازی زنده
         channel: null,
         socket: null,
@@ -1146,7 +1114,7 @@ function renderClassroomHeaderUI() {
   const channel = appState.realtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'poll-create', 'teacher-mute-user', 'teacher-lower-hand'];
+    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand'];
     const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
     (async () => {
       if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
@@ -1175,7 +1143,7 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
-        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'poll-create', 'teacher-mute-user', 'teacher-lower-hand'];
+        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand'];
         if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
@@ -1264,25 +1232,6 @@ function handleIncomingEvent(msg) {
               else appState.slides.push(msg.slide);
               appState.activeSlideId = msg.slide.id;
               renderSlideView();
-            }
-            break;
-
-          case 'poll-create':
-            if (msg.poll) {
-              appState.poll = msg.poll;
-              renderPollUI();
-              if (appState.sidebarTab !== 'poll') {
-                const dot = document.getElementById('pollBadgeDot');
-                if (dot) dot.classList.remove('hidden');
-              }
-            }
-            break;
-
-          case 'poll-vote':
-            if (appState.poll && msg.voterId && typeof msg.optionIndex === 'number') {
-              appState.poll.votes = appState.poll.votes || {};
-              appState.poll.votes[msg.voterId] = msg.optionIndex;
-              renderPollUI();
             }
             break;
 
@@ -1394,6 +1343,7 @@ async function joinServerRoom() {
           userId: key,
           name: person.name || 'کاربر',
           role: person.role || 'guest',
+          handRaised: person.handRaised === true,
           lastSeen: Date.now()
         };
       });
@@ -1415,7 +1365,9 @@ async function joinServerRoom() {
           const trackResult = await channel.track({
             userId: user.id,
             name: appState.userName || user.user_metadata?.display_name || user.email || 'کاربر',
-            role: appState.role
+            role: appState.role,
+            handRaised: appState.handRaised === true,
+            lastSeen: Date.now()
           });
           if (trackResult !== 'ok') throw new Error('ثبت وضعیت حضور ناموفق بود.');
           settled = true;
@@ -1469,7 +1421,6 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
   updateRaiseHandButtonUI();
   renderParticipantsUI();
   renderChatUI();
-  renderPollUI();
   renderSlideView();
 
   resizeWhiteboardCanvas();
@@ -1577,15 +1528,11 @@ function leaveLiveClassroom() {
         appState.sidebarTab = tab;
         const chatBtn = document.getElementById('sidebarTabChatBtn');
         const usersBtn = document.getElementById('sidebarTabUsersBtn');
-        const pollBtn = document.getElementById('sidebarTabPollBtn');
-
         const chatPanel = document.getElementById('sidebarChatPanel');
         const usersPanel = document.getElementById('sidebarUsersPanel');
-        const pollPanel = document.getElementById('sidebarPollPanel');
 
         chatPanel.classList.toggle('hidden', tab !== 'chat');
         usersPanel.classList.toggle('hidden', tab !== 'users');
-        pollPanel.classList.toggle('hidden', tab !== 'poll');
 
         chatBtn.className = tab === 'chat'
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
@@ -1593,14 +1540,6 @@ function leaveLiveClassroom() {
         usersBtn.className = tab === 'users'
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
-        pollBtn.className = tab === 'poll'
-          ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition relative'
-          : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition relative';
-
-        if (tab === 'poll') {
-          const dot = document.getElementById('pollBadgeDot');
-          if (dot) dot.classList.add('hidden');
-        }
       }
 
       // =========================================================
@@ -2097,7 +2036,7 @@ function leaveLiveClassroom() {
       }
 
       // =========================================================
-      // ۱۰. گفت‌وگوی زنده، حاضرین و نظرسنجی
+      // ۱۰. گفت‌وگوی زنده و حاضرین
       // =========================================================
       function updateChatLockUI() {
         const lockBtn = document.getElementById('toggleChatLockBtn');
@@ -2178,16 +2117,37 @@ function leaveLiveClassroom() {
         box.scrollTop = box.scrollHeight;
       }
 
-      function updateRaiseHandButtonUI() {
-        const btn = document.getElementById('raiseHandToggleBtn');
-        if (!btn) return;
-        if (appState.handRaised) {
-          btn.textContent = '✋ دست من بالاست (پایین آوردن)';
-          btn.className = 'px-3 py-1.5 rounded-xl bg-[#ffb84d]/20 border border-[#ffb84d] text-xs font-extrabold text-[#ffb84d] transition';
-        } else {
-          btn.textContent = '✋ بالا بردن دست';
-          btn.className = 'px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition';
+      async function publishPresence() {
+        const channel = appState.realtimeChannel;
+        if (!channel || !appState.inClass) return;
+        try {
+          const result = await channel.track({
+            userId: appState.userId, name: appState.userName || 'کاربر',
+            role: appState.role, handRaised: appState.handRaised === true, lastSeen: Date.now()
+          });
+          if (result !== 'ok') throw new Error('به‌روزرسانی وضعیت دست در کلاس ناموفق بود.');
+        } catch (error) {
+          console.error('Presence update error:', error);
+          showToast(error.message || 'ثبت وضعیت دست ناموفق بود.', 'error');
         }
+      }
+
+      function updateRaiseHandButtonUI() {
+        ['raiseHandToggleBtn', 'raiseHandBottomBtn'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
+          btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
+          if (id === 'raiseHandBottomBtn') {
+            btn.className = appState.handRaised
+              ? 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
+              : 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
+          } else {
+            btn.className = appState.handRaised
+              ? 'px-3 py-1.5 rounded-xl bg-[#ffb84d]/20 border border-[#ffb84d] text-xs font-extrabold text-[#ffb84d] transition'
+              : 'px-3 py-1.5 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-extrabold text-white transition';
+          }
+        });
       }
 
       function renderParticipantsUI() {
@@ -2261,67 +2221,6 @@ function leaveLiveClassroom() {
             const uid = btn.getAttribute('data-lower-uid');
             broadcastEvent({ type: 'teacher-lower-hand', targetUserId: uid });
             showToast('دست کاربر پایین آورده شد.', 'info');
-          });
-        });
-      }
-
-      function renderPollUI() {
-        const container = document.getElementById('pollDisplayContainer');
-        if (!container) return;
-
-        if (!appState.poll) {
-          container.innerHTML = `
-            <div class="text-center text-xs text-[#9ba9c3] bg-[#0b1324] border border-[#26334d] rounded-2xl p-6">
-              هنوز نظرسنجی فعالی در این کلاس منتشر نشده است.
-            </div>
-          `;
-          return;
-        }
-
-        const poll = appState.poll;
-        const votes = poll.votes || {};
-        const totalVotes = Object.keys(votes).length;
-        const myVote = votes[appState.userId];
-
-        container.innerHTML = `
-          <div class="bg-[#0b1324] border border-[#344563] rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="text-[#45d6cf] font-bold">📊 نظرسنجی زنده</span>
-              <span class="text-[#9ba9c3]">مجموع آرا: ${totalVotes}</span>
-            </div>
-            <div class="text-sm font-extrabold text-white leading-relaxed">${escapeHtml(poll.question)}</div>
-            <div class="space-y-2">
-              ${poll.options.map((opt, idx) => {
-                const count = Object.values(votes).filter(v => v === idx).length;
-                const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-                const picked = myVote === idx;
-                return `
-                  <button type="button" data-vote-idx="${idx}"
-                    class="poll-vote-btn w-full text-right relative overflow-hidden rounded-xl border ${
-                      picked ? 'border-[#45d6cf]' : 'border-[#2c3a56] hover:border-[#648cff]'
-                    } bg-[#121a2d] p-2.5 transition">
-                    <div class="absolute inset-y-0 right-0 bg-[#648cff]/20 transition-all duration-300" style="width: ${pct}%"></div>
-                    <div class="relative z-10 flex items-center justify-between text-xs font-bold">
-                      <span>${picked ? '✅ ' : '⚪ '}${escapeHtml(opt)}</span>
-                      <span class="font-mono text-[#45d6cf]">${pct}% (${count})</span>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-
-        container.querySelectorAll('.poll-vote-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const idx = Number(btn.getAttribute('data-vote-idx'));
-            if (!Number.isNaN(idx) && appState.poll) {
-              appState.poll.votes = appState.poll.votes || {};
-              appState.poll.votes[appState.userId] = idx;
-              renderPollUI();
-              broadcastEvent({ type: 'poll-vote', voterId: appState.userId, optionIndex: idx });
-              showToast('رأی شما ثبت شد ✓', 'success');
-            }
           });
         });
       }
@@ -2569,7 +2468,6 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         // تب‌های سایدبار
         document.getElementById('sidebarTabChatBtn')?.addEventListener('click', () => switchSidebarTab('chat'));
         document.getElementById('sidebarTabUsersBtn')?.addEventListener('click', () => switchSidebarTab('users'));
-        document.getElementById('sidebarTabPollBtn')?.addEventListener('click', () => switchSidebarTab('poll'));
 
         // چت و واکنش سریع
         document.querySelectorAll('.quick-emoji-btn').forEach(btn => {
@@ -2595,47 +2493,17 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
           inp.value = '';
         });
 
-        // بالا بردن دست
-        document.getElementById('raiseHandToggleBtn')?.addEventListener('click', () => {
+        // هر دو دکمه، وضعیت مشترک دست را تغییر می‌دهند.
+        const toggleRaisedHand = () => {
+          if (!appState.inClass) return;
           appState.handRaised = !appState.handRaised;
           updateRaiseHandButtonUI();
+          renderParticipantsUI();
           publishPresence();
           showToast(appState.handRaised ? 'دست شما بالا رفت ✋' : 'دست شما پایین آمد.', 'info');
-        });
-
-        // ایجاد نظرسنجی زنده
-        document.getElementById('createPollForm')?.addEventListener('submit', (e) => {
-          e.preventDefault();
-          if (appState.role !== 'teacher') return;
-          const q = (document.getElementById('pollQuestionInput')?.value || '').trim();
-          const opts = [
-            (document.getElementById('pollOption1Input')?.value || '').trim(),
-            (document.getElementById('pollOption2Input')?.value || '').trim(),
-            (document.getElementById('pollOption3Input')?.value || '').trim()
-          ].filter(Boolean);
-
-          if (!q || opts.length < 2) {
-            showToast('سوال و حداقل دو گزینه را وارد کنید.', 'warn');
-            return;
-          }
-
-          const newPoll = {
-            id: 'poll_' + Date.now(),
-            question: q,
-            options: opts,
-            votes: {}
-          };
-
-          appState.poll = newPoll;
-          renderPollUI();
-          broadcastEvent({ type: 'poll-create', poll: newPoll });
-
-          document.getElementById('pollQuestionInput').value = '';
-          document.getElementById('pollOption1Input').value = '';
-          document.getElementById('pollOption2Input').value = '';
-          document.getElementById('pollOption3Input').value = '';
-          showToast('نظرسنجی زنده منتشر شد!', 'success');
-        });
+        };
+        document.getElementById('raiseHandToggleBtn')?.addEventListener('click', toggleRaisedHand);
+        document.getElementById('raiseHandBottomBtn')?.addEventListener('click', toggleRaisedHand);
 
         // تغییر Hash آدرس توسط کاربر یا مرورگر
         window.addEventListener('hashchange', () => {
