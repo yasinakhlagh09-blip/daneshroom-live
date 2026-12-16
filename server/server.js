@@ -27,7 +27,7 @@ const io = new Server(server, {
 });
 
 const rooms = new Map();
-const TEACHER_PIN = process.env.TEACHER_PIN || '1234';
+const TEACHER_PIN = process.env.TEACHER_PIN || '12345';
 const PORT = process.env.PORT || 3000;
 
 io.on('connection', socket => {
