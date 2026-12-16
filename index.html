@@ -1016,7 +1016,6 @@ function renderClassroomHeaderUI() {
       // =========================================================
       function broadcastEvent(payload) {
   if (!payload || typeof payload !== 'object') return;
-
   const envelope = {
     ...payload,
     roomCode: appState.currentCode,
@@ -1024,28 +1023,37 @@ function renderClassroomHeaderUI() {
     ts: Date.now()
   };
 
-  // ارسال به سرور و کاربران دستگاه‌های دیگر
-  try {
-    if (appState.socket && appState.socket.connected) {
-      appState.socket.emit('room:event', envelope, (result) => {
-        if (result && result.ok === false) showToast(result.error || 'سرور این عملیات را نپذیرفت.', 'warn');
-      });
-    }
-  } catch (e) {
-    console.error('Socket send error:', e);
+  const channel = appState.realtimeChannel;
+  const db = window.daneshroomDb;
+  if (channel && db) {
+    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'poll-create', 'teacher-mute-user', 'teacher-lower-hand'];
+    const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
+    (async () => {
+      if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
+        const patch = {
+          class_id: appState.currentClassId,
+          chat_locked: payload.type === 'chat-lock' ? Boolean(payload.locked) : Boolean(appState.chatLocked),
+          board_locked: payload.type === 'board-lock' ? Boolean(payload.locked) : Boolean(appState.boardLocked),
+          updated_by: appState.authUserId,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await db.from('live_room_states').upsert(patch, { onConflict: 'class_id' });
+        if (error) throw error;
+      }
+      const result = await channel.send({ type: 'broadcast', event: eventName, payload: envelope });
+      if (result !== 'ok') throw new Error('ارسال رویداد به سرویس زنده ناموفق بود.');
+    })().catch(error => {
+      console.error('Realtime send error:', error);
+      showToast(error.message || 'ارسال اطلاعات کلاس ناموفق بود.', 'warn');
+    });
   }
 
-  // همگام‌سازی تب‌های همین دستگاه
   try {
-    if (appState.channel) {
-      appState.channel.postMessage(envelope);
-    }
+    if (appState.channel) appState.channel.postMessage(envelope);
   } catch (e) {}
-
-  // رویدادهای کلاس فقط از سرور احراز هویت‌شده عبور می‌کنند.
 }
 
-      function handleIncomingEvent(msg) {
+function handleIncomingEvent(msg) {function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
@@ -1174,85 +1182,20 @@ function renderClassroomHeaderUI() {
       }
 
      function initRealtimeTransport() {
-  // اتصال به سرور دانش‌روم
-  try {
-    if (typeof window.io !== 'undefined') {
-      appState.socket = window.io(
-        'https://sailor-kaleidoscopic-hamster.abasthan.app',
-        {
-          transports: ['polling', 'websocket'],
-          reconnection: true,
-          reconnectionDelay: 2000
-        }
-      );
-      console.log('SOCKET CREATED:', !!appState.socket);
-      console.log('DANESHROOM SOCKET:', appState.socket?.connected);
-      console.log('DANESHROOM SOCKET:', appState.socket);
-      console.log('SOCKET CONNECTED:', appState.socket?.connected);
-
-      appState.socket.on('connect', () => {
-        setTimeout(() => {
-  console.log('SOCKET STATUS AFTER 5 SECONDS:', appState.socket?.connected);
-}, 5000);
-        console.log('Daneshroom server connected');
-        updateConnectionStatusUI();
-      });
-
-      appState.socket.on('disconnect', () => {
-        console.log('Daneshroom server disconnected');
-        updateConnectionStatusUI();
-      });
-
-      appState.socket.on('connect_error', (err) => {
-        console.error('Server connection error:', err.message);
-        updateConnectionStatusUI();
-      });
-
-      appState.socket.on('room:event', (msg) => {
-        if (msg && msg.type) {
-          handleIncomingEvent({
-            ...msg,
-            senderId: null
-          });
-        }
-      });
-
-      appState.socket.on('room:peer-joined', (data) => {
-        if (!data || !data.user) return;
-
-        appState.participants[data.socketId] = {
-          ...data.user,
-          userId: data.socketId,
-          lastSeen: Date.now()
-        };
-
-        renderParticipantsUI();
-      });
-
-      appState.socket.on('room:peer-left', (data) => {
-        if (!data || !data.socketId) return;
-
-        delete appState.participants[data.socketId];
-        renderParticipantsUI();
-      });
-    }
-  } catch (e) {
-    console.error('Socket.IO initialization error:', e);
-  }
-
-  // ارتباط بین تب‌های محلی
   try {
     if ('BroadcastChannel' in window) {
       appState.channel = new BroadcastChannel('daneshroom_live_channel_v1');
       appState.channel.onmessage = (ev) => handleIncomingEvent(ev.data);
     }
-  } catch (e) {}
-
+  } catch (e) {
+    console.warn('Local BroadcastChannel unavailable:', e);
+  }
   appState.mqttConnected = false;
   updateConnectionStatusUI();
 }
 
-      // =========================================================
+// =========================================================
+      // ۵. ورود به کلاس// =========================================================
       // ۵. ورود به کلاس (مهمان و استاد) و خروج
       // =========================================================
       function switchEntryTab(mode) {
@@ -1274,74 +1217,111 @@ function renderClassroomHeaderUI() {
         }
       }
 
-async function joinServerRoom(teacherPin = '') {
-  const socket = appState.socket;
+async function joinServerRoom() {
+  const db = window.daneshroomDb;
+  if (!db) throw new Error('اتصال امن کلاس آماده نیست؛ صفحه را تازه‌سازی کن.');
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError || !user) throw new Error('برای ورود به کلاس زنده، ابتدا از بخش حساب آموزشی وارد شو.');
 
-  if (!socket) {
-    throw new Error('اتصال سرور راه‌اندازی نشده است.');
-  }
+  const code = String(appState.currentCode || '').trim().toUpperCase();
+  const { data: cls, error: classError } = await db.from('classes')
+    .select('id,title,join_code,teacher_id,status')
+    .eq('join_code', code)
+    .eq('status', 'active')
+    .maybeSingle();
+  if (classError || !cls) throw new Error('این کلاس در حساب آموزشی پیدا نشد یا اجازه ورود به آن را نداری. ابتدا با حساب خود عضو کلاس شو.');
 
-  if (!socket.connected) {
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error('ارتباط با سرور برقرار نشد.'));
-      }, 15000);
+  const isTeacher = cls.teacher_id === user.id;
+  appState.role = isTeacher ? 'teacher' : 'guest';
+  appState.authUserId = user.id;
+  appState.currentClassId = cls.id;
+  appState.currentCode = String(cls.join_code).toLowerCase();
 
-      const cleanup = () => {
-        clearTimeout(timeout);
-        socket.off('connect', onConnect);
-        socket.off('connect_error', onError);
-      };
+  const { data: roomState, error: stateError } = await db.from('live_room_states')
+    .select('chat_locked,board_locked')
+    .eq('class_id', cls.id)
+    .maybeSingle();
+  if (stateError) throw new Error('دریافت وضعیت کلاس ناموفق بود: ' + stateError.message);
+  appState.chatLocked = Boolean(roomState?.chat_locked);
+  appState.boardLocked = Boolean(roomState?.board_locked);
+  updateChatLockUI();
+  updateBoardLockUI();
 
-      const onConnect = () => {
-        cleanup();
-        resolve();
-      };
+  await db.realtime.setAuth();
+  const channel = db.channel('class:' + code, {
+    config: {
+      private: true,
+      broadcast: { ack: true, self: false },
+      presence: { key: user.id }
+    }
+  });
 
-      const onError = () => {
-        cleanup();
-        reject(new Error('خطا در اتصال به سرور.'));
-      };
-
-      socket.once('connect', onConnect);
-      socket.once('connect_error', onError);
-    });
-  }
-
-  return new Promise((resolve, reject) => {
-    socket.emit('room:join', {
-      roomCode: appState.currentCode,
-      user: {
-        name: appState.userName,
-        role: appState.role
-      },
-      teacherPin: teacherPin
-    }, (result) => {
-      if (!result || !result.ok) {
-        reject(new Error(result?.error || 'ورود به کلاس ناموفق بود.'));
-        return;
-      }
-
-      appState.role = result.role === 'teacher' ? 'teacher' : 'guest';
-      appState.chatLocked = Boolean(result.locks?.chatLocked);
-      appState.boardLocked = Boolean(result.locks?.boardLocked);
-      (result.peers || []).forEach(peer => {
-        if (!peer.socketId || !peer.user) return;
-
-        appState.participants[peer.socketId] = {
-          ...peer.user,
-          userId: peer.socketId,
+  channel
+    .on('broadcast', { event: 'room:event' }, ({ payload }) => {
+      if (payload) handleIncomingEvent({ ...payload, senderId: null });
+    })
+    .on('broadcast', { event: 'teacher-control' }, ({ payload }) => {
+      if (payload) handleIncomingEvent({ ...payload, senderId: null });
+    })
+    .on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState();
+      const participants = {};
+      Object.entries(state).forEach(([key, entries]) => {
+        const person = entries?.[0];
+        if (!person) return;
+        participants[key] = {
+          userId: key,
+          name: person.name || 'کاربر',
+          role: person.role || 'guest',
           lastSeen: Date.now()
         };
       });
-
+      appState.participants = participants;
       renderParticipantsUI();
-      resolve(result);
+    });
+
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      db.removeChannel(channel);
+      reject(new Error('اتصال زنده کلاس در زمان مقرر برقرار نشد.'));
+    }, 15000);
+    channel.subscribe(async (status, err) => {
+      if (status === 'SUBSCRIBED' && !settled) {
+        try {
+          const trackResult = await channel.track({
+            userId: user.id,
+            name: appState.userName || user.user_metadata?.display_name || user.email || 'کاربر',
+            role: appState.role
+          });
+          if (trackResult !== 'ok') throw new Error('ثبت وضعیت حضور ناموفق بود.');
+          settled = true;
+          clearTimeout(timeout);
+          appState.realtimeChannel = channel;
+          updateConnectionStatusUI();
+          resolve({ ok: true, role: appState.role, locks: { chatLocked: appState.chatLocked, boardLocked: appState.boardLocked } });
+        } catch (error) {
+          settled = true;
+          clearTimeout(timeout);
+          db.removeChannel(channel);
+          reject(error);
+        }
+      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status) && !settled) {
+        settled = true;
+        clearTimeout(timeout);
+        db.removeChannel(channel);
+        reject(new Error(err?.message || 'دسترسی به کانال زنده رد شد؛ ورود به حساب و عضویت در کلاس را بررسی کن.'));
+      }
     });
   });
-}    
-async function enterLiveClassroom(name, role, teacherPin = '') {
+
+  renderParticipantsUI();
+  return { ok: true, role: appState.role };
+}
+
+async function enterLiveClassroomasync function enterLiveClassroom(name, role, teacherPin = '') {
   appState.userName = name.trim();
   appState.role = role;
 
@@ -1408,9 +1388,12 @@ function leaveLiveClassroom() {
   if (room) room.classList.add('hidden');
   if (lobby) lobby.classList.remove('hidden');
 
-  if (appState.socket?.connected) {
-    appState.socket.disconnect();
+  if (appState.realtimeChannel && window.daneshroomDb) {
+    window.daneshroomDb.removeChannel(appState.realtimeChannel);
+    appState.realtimeChannel = null;
   }
+  appState.participants = {};
+  renderParticipantsUI();
 
   showToast('از کلاس خارج شدید.', 'success');
 }
@@ -2256,72 +2239,6 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             return;
           }
           
-async function joinServerRoom(teacherPin = '') {
-  const socket = appState.socket;
-
-  if (!socket) {
-    throw new Error('اتصال سرور راه‌اندازی نشده است.');
-  }
-
-  // منتظر اتصال سرور می‌مانیم
-  if (!socket.connected) {
-    await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(new Error('ارتباط با سرور برقرار نشد.'));
-      }, 15000);
-
-      const cleanup = () => {
-        clearTimeout(timeout);
-        socket.off('connect', onConnect);
-        socket.off('connect_error', onError);
-      };
-
-      const onConnect = () => {
-        cleanup();
-        resolve();
-      };
-
-      const onError = () => {
-        cleanup();
-        reject(new Error('خطا در اتصال به سرور.'));
-      };
-
-      socket.once('connect', onConnect);
-      socket.once('connect_error', onError);
-    });
-  }
-
-  return new Promise((resolve, reject) => {
-    socket.emit('room:join', {
-      roomCode: appState.currentCode,
-      user: {
-        name: appState.userName,
-        role: appState.role
-      },
-      teacherPin: teacherPin
-    }, (result) => {
-      if (!result || !result.ok) {
-        reject(new Error(result?.error || 'ورود به کلاس ناموفق بود.'));
-        return;
-      }
-
-      // ثبت اعضایی که از قبل داخل کلاس هستند
-      (result.peers || []).forEach(peer => {
-        if (!peer.socketId || !peer.user) return;
-
-        appState.participants[peer.socketId] = {
-          ...peer.user,
-          userId: peer.socketId,
-          lastSeen: Date.now()
-        };
-      });
-
-      renderParticipantsUI();
-      resolve(result);
-    });
-  });
-}
 
           enterLiveClassroom(name, 'guest');
         });
@@ -2329,15 +2246,8 @@ async function joinServerRoom(teacherPin = '') {
         document.getElementById('teacherEntryForm')?.addEventListener('submit', (e) => {
           e.preventDefault();
           const nameInput = document.getElementById('teacherNameInput');
-          const pinInput = document.getElementById('teacherPinInput');
           const name = (nameInput?.value || '').trim() || 'استاد کلاس';
-          const pin = (pinInput?.value || '').trim();
-          if (!pin) {
-            showToast('رمز مدیریت کلاس را وارد کنید.', 'warn');
-            pinInput?.focus();
-            return;
-          }
-          enterLiveClassroom(name, 'teacher', pin);
+          enterLiveClassroom(name, 'teacher');
         });
         console.log('HEADER TYPE:', typeof renderClassroomHeaderUI);
         console.log('LEAVE TYPE:', typeof leaveLiveClassroom);
@@ -2590,6 +2500,7 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
     const SUPABASE_URL = "https://jzxoqniumxavyuayveqk.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1gwgBF7s-OSM36k8qSYsPw_1di3ELN6";
     const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    window.daneshroomDb = db;
     const $ = (id) => document.getElementById(id);
     const status = (message, kind = 'info') => {
       const el = $('learningAuthMessage');
