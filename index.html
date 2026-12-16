@@ -1219,7 +1219,7 @@ function handleIncomingEvent(msg) {
             break;
 
           case 'stage-tab':
-            if (msg.tab === 'whiteboard' || msg.tab === 'slides') {
+            if (msg.tab === 'whiteboard' || msg.tab === 'slide') {
               switchStageTab(msg.tab, false);
             }
             break;
@@ -1506,7 +1506,7 @@ function leaveLiveClassroom() {
       // ۷. تب‌های صحنه اصلی و سایدبار
       // =========================================================
       function switchStageTab(tab, syncWithStudents = true) {
-        if (tab !== 'whiteboard' && tab !== 'slides') return;
+        if (tab !== 'whiteboard' && tab !== 'slide') return;
         appState.stageTab = tab;
         // فقط تغییر تب استاد برای همه دانش‌آموزان کلاس ارسال می‌شود.
         if (syncWithStudents && appState.inClass && appState.role === 'teacher') {
