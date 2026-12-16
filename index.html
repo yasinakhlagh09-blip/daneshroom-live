@@ -94,6 +94,7 @@
           </div>
           <div class="text-xs text-[#9ba9c3]">سامانه آموزش زنده و تعاملی شبیه فنوتک و اسکای‌روم</div>
         </div>
+        
       </div>
 
       <div class="flex items-center gap-2.5 flex-wrap">
@@ -322,66 +323,38 @@
           </div>
         </div>
       </div>
-<button id="mobileToolsBtn" type="button"
+<div class="relative flex items-center gap-2 shrink-0">
+
+  <button id="mobileToolsBtn" type="button"
+    class="px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-white text-xs font-bold">
+    ☰ ابزارهای کلاس
+  </button>
+
+  <button id="leaveClassroomBtn" type="button"
+    class="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">
+    خروج از کلاس
+  </button>
+
   <div id="mobileToolsMenu"
-  class="hidden sm:hidden absolute top-14 left-2 right-2 z-50 bg-[#121a2d] border border-[#344563] rounded-xl p-3 shadow-xl flex-col gap-2">
+    class="hidden absolute top-full left-0 mt-2 w-64 z-50 bg-[#121a2d] border border-[#344563] rounded-xl p-3 shadow-xl flex-col gap-2">
 
-  <button id="mobileMediaStartBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
-    🎥 روشن‌کردن دوربین و میکروفون
-  </button>
+    <button id="mobileMediaStartBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+      🎥 روشن‌کردن دوربین و میکروفون
+    </button>
 
-  <button id="mobileMicToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
-    🎙️ قطع میکروفون
-  </button>
+    <button id="mobileMicToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+      🎙️ قطع میکروفون
+    </button>
 
-  <button id="mobileCameraToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
-    📷 خاموش‌کردن دوربین
-  </button>
+    <button id="mobileCameraToggleBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+      📷 خاموش‌کردن دوربین
+    </button>
 
-  <button id="mobileCopyLinkBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
-    🔗 کپی لینک
-  </button>
+    <button id="mobileCopyLinkBtn" type="button" class="px-3 py-2 rounded-lg bg-[#18233a] text-white text-xs font-bold">
+      🔗 کپی لینک
+    </button>
+  </div>
 </div>
-  class="sm:hidden px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-white text-xs font-bold">
-  ☰ ابزارهای کلاس
-</button>
-     <div class="hidden sm:flex items-center gap-2 shrink-0 flex-wrap justify-end">
-        <div id="roomLivePill" class="hidden xl:flex items-center gap-1.5 text-[11px] bg-[#0b1324] border border-[#26334d] px-3 py-1.5 rounded-xl text-[#c7d3ec]">
-          <span id="roomLiveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="roomLiveText">آنلاین</span>
-        </div>
-        <button id="mediaStartBtn" type="button"
-          class="px-3 py-2 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-bold text-white transition">
-          🎥 روشن‌کردن دوربین و میکروفون
-        </button>
-        <button id="micToggleBtn" type="button" disabled
-          class="px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-xs font-bold text-white transition opacity-50">
-          🎙️ قطع میکروفون
-        </button>
-        <button id="cameraToggleBtn" type="button" disabled
-          class="px-3 py-2 rounded-xl bg-[#18233a] border border-[#344563] text-xs font-bold text-white transition opacity-50">
-          📷 خاموش‌کردن دوربین
-        </button>
-        <button id="roomCopyLinkBtn" type="button"
-          class="px-3 py-2 rounded-xl bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-xs font-bold text-white transition">
-          🔗 کپی لینک
-        </button>
-        <button id="leaveClassroomBtn" type="button"
-          class="px-3.5 py-2 rounded-xl bg-[#ff657a]/15 hover:bg-[#ff657a] text-[#ff657a] hover:text-white border border-[#ff657a]/40 text-xs font-extrabold transition">
-          خروج از کلاس
-        </button>
-      </div>
-    </header>
-
-    <!-- بدنه اصلی کلاس -->
-    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
-      <!-- صحنه اصلی (چپ/راست بسته به RTL) -->
-      <section class="flex-1 flex flex-col min-w-0 min-h-0 bg-[#0b1020]">
-        <!-- نوار تب‌های صحنه اصلی -->
-        <div class="bg-[#10182a] border-b border-[#26334d] px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
-          <div class="flex items-center gap-1.5 bg-[#0b1324] p-1 rounded-xl border border-[#26334d]">
-            <button id="stageTabWhiteboardBtn" type="button"
-              class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition">
               🎨 تخته سفید هوشمند
             </button>
             <button id="stageTabSlideBtn" type="button"
