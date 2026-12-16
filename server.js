@@ -17,6 +17,8 @@ app.get("/health", (req, res) => {
 const server = createServer(app);
 
 const io = new Server(server, {
+  // تصاویر اسلاید پس از اعتبارسنجی سمت کاربر می‌توانند تا ۸ مگابایت باشند.
+  maxHttpBufferSize: 12 * 1024 * 1024,
   cors: {
     origin: "*",
     methods: ["GET", "POST"]
