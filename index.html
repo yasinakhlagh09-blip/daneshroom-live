@@ -1085,8 +1085,9 @@ function renderClassroomHeaderUI() {
 
           case 'slide-custom':
             if (msg.slide) {
-              const exists = appState.slides.find(s => s.id === msg.slide.id);
-              if (!exists) appState.slides.push(msg.slide);
+              const existingIndex = appState.slides.findIndex(s => s.id === msg.slide.id);
+              if (existingIndex >= 0) appState.slides[existingIndex] = msg.slide;
+              else appState.slides.push(msg.slide);
               appState.activeSlideId = msg.slide.id;
               renderSlideView();
             }
@@ -2437,16 +2438,23 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
               input.value = '';
               return;
             }
+            // تصویر تازه جای محتوای اسلاید فعال را می‌گیرد؛ زیر تصویر قبلی اضافه نمی‌شود.
+            const activeIndex = appState.slides.findIndex(sl => sl.id === appState.activeSlideId);
+            const activeSlide = activeIndex >= 0 ? appState.slides[activeIndex] : null;
             const newSlide = {
-              id: 'custom_' + Date.now(),
+              id: activeSlide?.id || ('custom_' + Date.now()),
               title: file.name,
               url: ev.target.result
             };
-            appState.slides.push(newSlide);
+            if (activeIndex >= 0) {
+              appState.slides[activeIndex] = newSlide;
+            } else {
+              appState.slides.push(newSlide);
+            }
             appState.activeSlideId = newSlide.id;
             renderSlideView();
             broadcastEvent({ type: 'slide-custom', slide: newSlide });
-            showToast('تصویر کامل بارگذاری شد و به اسلایدها اضافه شد.', 'success');
+            showToast('تصویر جایگزین اسلاید فعال شد.', 'success');
             input.value = '';
           };
           reader.onerror = () => {
