@@ -300,25 +300,36 @@
         </div>
         <span id="learningDbStatus" class="text-[11px] px-3 py-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-200">در حال بررسی اتصال…</span>
       </div>
-      <div id="learningAuthPanel" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <form id="learningStudentAccessForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
+      <div id="learningAuthPanel" class="max-w-xl mx-auto rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 sm:p-5 space-y-4">
+        <div>
+          <div class="text-base font-black">ورود به دانش‌روم</div>
+          <p class="text-xs text-[#9ba9c3] mt-1">نوع حساب خود را انتخاب کن.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 rounded-xl bg-[#121a2d] p-1" role="group" aria-label="نوع ورود">
+          <button type="button" id="studentLoginTab" aria-pressed="true" class="rounded-lg bg-[#45d6cf] text-[#071326] px-3 py-2.5 text-sm font-extrabold">🎓 دانش‌آموز</button>
+          <button type="button" id="teacherLoginTab" aria-pressed="false" class="rounded-lg text-[#c7d3ec] px-3 py-2.5 text-sm font-extrabold">👨‍🏫 استاد</button>
+        </div>
+        <form id="learningStudentAccessForm" class="space-y-3">
           <div class="text-sm font-extrabold">ورود دانش‌آموز</div>
-          <label class="block text-xs text-[#c7d3ec]">نام نمایشی
-            <input id="learningDisplayName" maxlength="60" required autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="نام شما" />
+          <label class="block text-xs text-[#c7d3ec]">نام و نام خانوادگی
+            <input id="learningDisplayName" maxlength="60" required autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-3 text-sm outline-none" placeholder="نام شما" />
           </label>
-          <button type="submit" id="learningStudentStartBtn" class="w-full rounded-xl bg-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ورود بدون ثبت‌نام</button>
-          <p id="learningAuthMessage" role="status" class="text-xs text-[#9ba9c3] leading-6">برای ورود دانش‌آموز فقط نام و کد کلاس لازم است.</p>
+          <label class="block text-xs text-[#c7d3ec]">کد کلاس
+            <input id="learningStudentClassCode" maxlength="32" required dir="ltr" autocapitalize="characters" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-3 text-sm font-mono text-center uppercase tracking-widest" placeholder="کد کلاس را وارد کن" />
+          </label>
+          <button type="submit" id="learningStudentStartBtn" class="w-full rounded-xl bg-[#45d6cf] px-3 py-3 text-sm font-extrabold text-[#071326]">ورود به کلاس</button>
+          <p id="learningAuthMessage" role="status" aria-live="polite" class="text-xs text-[#9ba9c3] leading-6">دانش‌آموز بدون ایمیل و ثبت‌نام وارد می‌شود.</p>
         </form>
-        <form id="learningTeacherAccessForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
+        <form id="learningTeacherAccessForm" class="hidden space-y-3">
           <div class="text-sm font-extrabold">ورود استاد</div>
           <label class="block text-xs text-[#c7d3ec]">نام نمایشی
-            <input id="learningTeacherName" maxlength="60" required autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="نام استاد" />
+            <input id="learningTeacherName" maxlength="60" autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-3 text-sm" placeholder="نام استاد" />
           </label>
           <label class="block text-xs text-[#c7d3ec]">رمز اختصاصی استاد
-            <input id="learningTeacherCode" type="password" maxlength="128" required autocomplete="current-password" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="رمز ورود استاد" />
+            <input id="learningTeacherCode" type="password" maxlength="128" autocomplete="current-password" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-3 text-sm" placeholder="رمز ورود استاد" />
           </label>
-          <button type="submit" id="learningTeacherStartBtn" class="w-full rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ورود به پنل استاد</button>
-          <p id="learningTeacherMessage" role="status" class="text-xs text-[#9ba9c3] leading-6">ورود استاد به‌صورت امن در سرور بررسی می‌شود.</p>
+          <button type="submit" id="learningTeacherStartBtn" class="w-full rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] px-3 py-3 text-sm font-extrabold text-[#071326]">ورود به پنل استاد</button>
+          <p id="learningTeacherMessage" role="status" aria-live="polite" class="text-xs text-[#9ba9c3] leading-6">ورود استاد به‌صورت امن در سرور بررسی می‌شود.</p>
         </form>
       </div>
       <div id="learningWorkspace" class="hidden space-y-4">
@@ -2806,17 +2817,56 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       await refreshClasses();
     }
 
+    function setLoginRole(role) {
+      const student = role === 'student';
+      $('learningStudentAccessForm').classList.toggle('hidden', !student);
+      $('learningTeacherAccessForm').classList.toggle('hidden', student);
+      $('studentLoginTab').setAttribute('aria-pressed', String(student));
+      $('teacherLoginTab').setAttribute('aria-pressed', String(!student));
+      $('studentLoginTab').className = 'rounded-lg px-3 py-2.5 text-sm font-extrabold ' + (student ? 'bg-[#45d6cf] text-[#071326]' : 'text-[#c7d3ec]');
+      $('teacherLoginTab').className = 'rounded-lg px-3 py-2.5 text-sm font-extrabold ' + (!student ? 'bg-[#648cff] text-white' : 'text-[#c7d3ec]');
+    }
+    $('studentLoginTab')?.addEventListener('click', () => setLoginRole('student'));
+    $('teacherLoginTab')?.addEventListener('click', () => setLoginRole('teacher'));
+
     $('learningStudentAccessForm')?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const displayName = $('learningDisplayName').value.trim();
-      if (!displayName) return status('نام نمایشی را وارد کن.', 'error');
+      const classCode = $('learningStudentClassCode').value.trim().toUpperCase();
+      const button = $('learningStudentStartBtn');
+      if (!displayName || !classCode) return status('نام و کد کلاس را وارد کن.', 'error');
+      button.disabled = true;
       status('در حال ورود دانش‌آموز…');
-      const { data, error } = await db.auth.signInAnonymously({ options: { data: { display_name: displayName } } });
-      if (error) return status('ورود ناشناس انجام نشد: ' + error.message, 'error');
-      const { error: profileError } = await db.auth.updateUser({ data: { display_name: displayName, account_type: 'student' } });
-      if (profileError) console.warn('Student display name update:', profileError.message);
-      status('ورود انجام شد؛ حالا کد کلاس را وارد کن.', 'success');
-      await renderAuthState(data.session);
+      try {
+        let session = (await db.auth.getSession()).data?.session || null;
+        if (session?.user && !session.user.is_anonymous && session.user.app_metadata?.account_type !== 'teacher') {
+          throw new Error('نوع حساب فعلی قابل استفاده برای دانش‌آموز نیست؛ ابتدا خارج شو.');
+        }
+        if (!session?.user?.is_anonymous) {
+          const { data, error } = await db.auth.signInAnonymously({ options: { data: { display_name: displayName } } });
+          if (error) throw error;
+          session = data?.session || (await db.auth.getSession()).data?.session || null;
+        }
+        if (!session?.user) throw new Error('سرور نشست ورود را برنگرداند. دوباره تلاش کن.');
+        const { error: profileError } = await db.auth.updateUser({ data: { display_name: displayName, account_type: 'student' } });
+        if (profileError) console.warn('Student profile update:', profileError.message);
+        await renderAuthState(session);
+        $('learningStudentClassCode').value = classCode;
+        $('learningJoinCode').value = classCode;
+        const { error: joinError } = await db.rpc('join_class_by_code', { p_code: classCode });
+        if (joinError) {
+          workspaceStatus('ورود انجام شد، اما پیوستن به کلاس ناموفق بود: ' + joinError.message, 'error');
+          $('learningJoinCode').focus();
+          return;
+        }
+        workspaceStatus('ورود موفق بود و به کلاس پیوستی.', 'success');
+        await refreshClasses();
+      } catch (error) {
+        console.error('Student login failed:', error);
+        status('ورود دانش‌آموز انجام نشد: ' + (error?.message || 'خطای نامشخص'), 'error');
+      } finally {
+        button.disabled = false;
+      }
     });
 
     $('learningTeacherAccessForm')?.addEventListener('submit', async (event) => {
@@ -2828,14 +2878,12 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       if (!displayName || !accessCode) return;
       button.disabled = true;
       message.textContent = 'در حال بررسی امن اطلاعات ورود…';
+      try {
       const { data, error } = await db.functions.invoke('teacher-login', {
         body: { displayName, accessCode }
       });
-      button.disabled = false;
       if (error || !data?.session) {
-        message.textContent = 'ورود انجام نشد. رمز را بررسی کن و دوباره تلاش کن.';
-        console.warn('Teacher login failed:', error || data);
-        return;
+        throw new Error(error?.message || data?.error || 'اطلاعات ورود استاد تأیید نشد.');
       }
       const { error: sessionError } = await db.auth.setSession(data.session);
       if (sessionError) {
@@ -2845,8 +2893,13 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       }
       $('learningTeacherCode').value = '';
       message.textContent = 'ورود استاد موفق بود.';
-      status('به پنل استاد وارد شدی.', 'success');
       await renderAuthState(data.session);
+      } catch (error) {
+        console.error('Teacher login failed:', error);
+        message.textContent = 'ورود انجام نشد: ' + (error?.message || 'خطای نامشخص');
+      } finally {
+        button.disabled = false;
+      }
     });
 
     $('learningLogoutBtn')?.addEventListener('click', async () => {
