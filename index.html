@@ -975,6 +975,9 @@
       console.log('SOCKET CONNECTED:', appState.socket?.connected);
 
       appState.socket.on('connect', () => {
+        setTimeout(() => {
+  console.log('SOCKET STATUS AFTER 5 SECONDS:', appState.socket?.connected);
+}, 5000);
         console.log('Daneshroom server connected');
         updateConnectionStatusUI();
       });
