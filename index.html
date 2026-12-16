@@ -274,11 +274,17 @@
           <button type="submit" id="learningStudentStartBtn" class="w-full rounded-xl bg-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ورود بدون ثبت‌نام</button>
           <p id="learningAuthMessage" role="status" class="text-xs text-[#9ba9c3] leading-6">برای ورود دانش‌آموز فقط نام و کد کلاس لازم است.</p>
         </form>
-        <div class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 flex flex-col justify-center">
-          <div class="font-bold text-sm mb-2">ورود استاد</div>
-          <p class="text-xs text-[#9ba9c3] leading-7">ورود استاد با رمز اختصاصی و بررسی امن در سرور انجام می‌شود. بخش استاد تا زمان تنظیم Secret سرور فعال نمی‌شود.</p>
-          <p class="text-[11px] text-amber-200 mt-3">ایمیل و ثبت‌نام برای دانش‌آموز حذف شده‌اند؛ دسترسی استاد جداگانه محافظت می‌شود.</p>
-        </div>
+        <form id="learningTeacherAccessForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
+          <div class="text-sm font-extrabold">ورود استاد</div>
+          <label class="block text-xs text-[#c7d3ec]">نام نمایشی
+            <input id="learningTeacherName" maxlength="60" required autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="نام استاد" />
+          </label>
+          <label class="block text-xs text-[#c7d3ec]">رمز اختصاصی استاد
+            <input id="learningTeacherCode" type="password" maxlength="128" required autocomplete="current-password" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="رمز ورود استاد" />
+          </label>
+          <button type="submit" id="learningTeacherStartBtn" class="w-full rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ورود به پنل استاد</button>
+          <p id="learningTeacherMessage" role="status" class="text-xs text-[#9ba9c3] leading-6">ورود استاد به‌صورت امن در سرور بررسی می‌شود.</p>
+        </form>
       </div>
       <div id="learningWorkspace" class="hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-3">
@@ -2548,9 +2554,11 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       $('learningAuthPanel').classList.toggle('hidden', !!user);
       $('learningWorkspace').classList.toggle('hidden', !user);
       if (!user) return;
+      const isTeacher = user.app_metadata?.account_type === 'teacher';
       const isAnonymousStudent = user.is_anonymous === true;
-      $('learningUserLabel').textContent = user.user_metadata?.display_name || 'کاربر واردشده';
-      $('learningCreateClassForm').classList.toggle('hidden', isAnonymousStudent);
+      $('learningUserLabel').textContent = user.user_metadata?.display_name || (isTeacher ? 'استاد' : 'کاربر واردشده');
+      $('learningCreateClassForm').classList.toggle('hidden', !isTeacher);
+      $('learningJoinClassForm').classList.toggle('hidden', isTeacher);
       await refreshClasses();
     }
 
@@ -2564,6 +2572,36 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       const { error: profileError } = await db.auth.updateUser({ data: { display_name: displayName, account_type: 'student' } });
       if (profileError) console.warn('Student display name update:', profileError.message);
       status('ورود انجام شد؛ حالا کد کلاس را وارد کن.', 'success');
+      await renderAuthState(data.session);
+    });
+
+    $('learningTeacherAccessForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const displayName = $('learningTeacherName').value.trim();
+      const accessCode = $('learningTeacherCode').value;
+      const button = $('learningTeacherStartBtn');
+      const message = $('learningTeacherMessage');
+      if (!displayName || !accessCode) return;
+      button.disabled = true;
+      message.textContent = 'در حال بررسی امن اطلاعات ورود…';
+      const { data, error } = await db.functions.invoke('teacher-login', {
+        body: { displayName, accessCode }
+      });
+      button.disabled = false;
+      if (error || !data?.session) {
+        message.textContent = 'ورود انجام نشد. رمز را بررسی کن و دوباره تلاش کن.';
+        console.warn('Teacher login failed:', error || data);
+        return;
+      }
+      const { error: sessionError } = await db.auth.setSession(data.session);
+      if (sessionError) {
+        message.textContent = 'نشست استاد ساخته شد اما ورود کامل نشد. دوباره تلاش کن.';
+        console.warn('Teacher session error:', sessionError.message);
+        return;
+      }
+      $('learningTeacherCode').value = '';
+      message.textContent = 'ورود استاد موفق بود.';
+      status('به پنل استاد وارد شدی.', 'success');
       await renderAuthState(data.session);
     });
 
