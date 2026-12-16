@@ -71,6 +71,7 @@
       z-index: 30;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -113,6 +114,81 @@
     </header>
 
     <!-- محتوای اصلی لابی -->
+    
+    <!-- پنل حساب و مدیریت آموزشی متصل به Supabase -->
+    <section id="learningPortal" class="mb-7 rounded-3xl border border-[#344563] bg-[#101a2e] p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black">🎓 پنل آموزشی دانش‌روم</h2>
+          <p class="text-xs text-[#9ba9c3] mt-1">حساب کاربری، مدیریت کلاس‌ها و ورود با کد کلاس</p>
+        </div>
+        <span id="learningDbStatus" class="text-[11px] px-3 py-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 text-amber-200">در حال بررسی اتصال…</span>
+      </div>
+      <div id="learningAuthPanel" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form id="learningAuthForm" class="space-y-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-4">
+          <div class="text-sm font-extrabold">ورود یا ساخت حساب</div>
+          <label class="block text-xs text-[#c7d3ec]">نام نمایشی (برای ثبت‌نام)
+            <input id="learningDisplayName" maxlength="60" autocomplete="name" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="نام شما" />
+          </label>
+          <label class="block text-xs text-[#c7d3ec]">ایمیل
+            <input id="learningEmail" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="name@example.com" />
+          </label>
+          <label class="block text-xs text-[#c7d3ec]">رمز عبور
+            <input id="learningPassword" type="password" required minlength="8" autocomplete="current-password" class="mt-1 w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm outline-none" placeholder="حداقل ۸ نویسه" />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="submit" id="learningLoginBtn" class="rounded-xl bg-[#648cff] px-3 py-2.5 text-sm font-extrabold">ورود</button>
+            <button type="button" id="learningSignupBtn" class="rounded-xl bg-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ساخت حساب</button>
+          </div>
+          <p id="learningAuthMessage" role="status" class="text-xs text-[#9ba9c3] leading-6"></p>
+        </form>
+        <div class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 flex flex-col justify-center">
+          <div class="font-bold text-sm mb-2">امکانات حساب آموزشی</div>
+          <ul class="text-xs text-[#9ba9c3] leading-7 list-disc pr-5">
+            <li>ساخت کلاس و دریافت کد عضویت</li>
+            <li>پیوستن دانش‌آموز به کلاس با کد</li>
+            <li>ذخیره دائمی کلاس‌ها در پایگاه داده</li>
+            <li>دسترسی‌ها بر اساس حساب واردشده و قوانین RLS</li>
+          </ul>
+          <p class="text-[11px] text-amber-200 mt-3">برای ساخت حساب ممکن است لازم باشد ابتدا ایمیل خود را تأیید کنی.</p>
+        </div>
+      </div>
+      <div id="learningWorkspace" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b1324] border border-[#26334d] p-3">
+          <div class="min-w-0">
+            <div class="text-xs text-[#9ba9c3]">حساب واردشده</div>
+            <div id="learningUserLabel" class="text-sm font-bold break-all"></div>
+          </div>
+          <button id="learningLogoutBtn" type="button" class="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-200">خروج از حساب</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <form id="learningCreateClassForm" class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 space-y-2.5">
+            <div class="font-extrabold text-sm">＋ ساخت کلاس جدید</div>
+            <input id="learningClassTitle" required maxlength="120" class="w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="عنوان کلاس" />
+            <input id="learningClassSubject" maxlength="80" class="w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="درس (مثلاً ریاضی)" />
+            <textarea id="learningClassDescription" maxlength="500" rows="2" class="w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm" placeholder="توضیحات کلاس (اختیاری)"></textarea>
+            <button class="w-full rounded-xl bg-gradient-to-l from-[#648cff] to-[#45d6cf] px-3 py-2.5 text-sm font-extrabold text-[#071326]">ایجاد کلاس</button>
+          </form>
+          <form id="learningJoinClassForm" class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 space-y-2.5">
+            <div class="font-extrabold text-sm">↗ پیوستن به کلاس</div>
+            <p class="text-xs text-[#9ba9c3]">کد عضویتی را که معلم داده وارد کن.</p>
+            <input id="learningJoinCode" required maxlength="32" dir="ltr" class="w-full rounded-xl bg-[#121a2d] border border-[#344563] px-3 py-2.5 text-sm font-mono text-center uppercase tracking-widest" placeholder="کد کلاس" />
+            <button class="w-full rounded-xl bg-[#18233a] border border-[#344563] px-3 py-2.5 text-sm font-extrabold">پیوستن به کلاس</button>
+            <p id="learningWorkspaceMessage" role="status" class="text-xs text-[#9ba9c3]"></p>
+          </form>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-extrabold text-sm">کلاس‌های من</h3>
+            <button id="learningRefreshClassesBtn" type="button" class="text-xs text-[#45d6cf] font-bold">↻ تازه‌سازی</button>
+          </div>
+          <div id="learningClassesList" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <p class="text-xs text-[#9ba9c3]">در حال دریافت کلاس‌ها…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <main class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start my-auto">
       <!-- کارت اطلاعات کلاس فعلی و لینک کوتاه (ستون راست) -->
       <div class="lg:col-span-6 space-y-5">
@@ -2380,5 +2456,153 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
       });
     })();
   </script>
+
+  <script>
+  (() => {
+    const SUPABASE_URL = "https://jzxoqniumxavyuayveqk.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1gwgBF7s-OSM36k8qSYsPw_1di3ELN6";
+    const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const $ = (id) => document.getElementById(id);
+    const status = (message, kind = 'info') => {
+      const el = $('learningAuthMessage');
+      if (el) {
+        el.textContent = message;
+        el.className = 'text-xs leading-6 ' + (kind === 'error' ? 'text-rose-300' : kind === 'success' ? 'text-emerald-300' : 'text-[#9ba9c3]');
+      }
+    };
+    const workspaceStatus = (message, kind = 'info') => {
+      const el = $('learningWorkspaceMessage');
+      if (el) {
+        el.textContent = message;
+        el.className = 'text-xs ' + (kind === 'error' ? 'text-rose-300' : 'text-emerald-300');
+      }
+    };
+    const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const setDbStatus = (message, ok) => {
+      const el = $('learningDbStatus');
+      if (!el) return;
+      el.textContent = message;
+      el.className = 'text-[11px] px-3 py-1.5 rounded-full border ' + (ok ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-rose-400/30 bg-rose-400/10 text-rose-200');
+    };
+    if (!db) {
+      setDbStatus('کتابخانه اتصال بارگذاری نشد', false);
+      status('اتصال‌گیر Supabase بارگذاری نشد. صفحه را تازه‌سازی کن.', 'error');
+      return;
+    }
+    setDbStatus('اتصال Supabase آماده است', true);
+
+    async function refreshClasses() {
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return;
+      const list = $('learningClassesList');
+      list.innerHTML = '<p class="text-xs text-[#9ba9c3]">در حال دریافت کلاس‌ها…</p>';
+      const { data, error } = await db.from('classes')
+        .select('id,title,description,subject,join_code,status,teacher_id,created_at')
+        .order('created_at', { ascending: false });
+      if (error) {
+        list.innerHTML = '<p class="text-xs text-rose-300">دریافت کلاس‌ها ناموفق بود: ' + escapeText(error.message) + '</p>';
+        return;
+      }
+      if (!data?.length) {
+        list.innerHTML = '<p class="text-xs text-[#9ba9c3]">هنوز کلاسی نداری؛ می‌توانی یک کلاس بسازی یا با کد عضو شوی.</p>';
+        return;
+      }
+      list.innerHTML = data.map(cls => {
+        const owner = cls.teacher_id === user.id;
+        return '<article class="rounded-2xl bg-[#0b1324] border border-[#26334d] p-4 space-y-2">' +
+          '<div class="flex items-start justify-between gap-2"><h4 class="font-extrabold text-sm">' + escapeText(cls.title) + '</h4>' +
+          '<span class="text-[10px] rounded-full px-2 py-1 ' + (owner ? 'bg-[#648cff]/15 text-[#9bb4ff]' : 'bg-[#45d6cf]/10 text-[#7ce8e2]') + '">' + (owner ? 'معلم' : 'دانش‌آموز') + '</span></div>' +
+          '<p class="text-xs text-[#9ba9c3]">' + escapeText(cls.subject || 'بدون درس مشخص') + '</p>' +
+          '<p class="text-[11px] text-[#72819d]">' + escapeText(cls.description || '') + '</p>' +
+          (owner ? '<div class="flex items-center justify-between gap-2 pt-2 border-t border-[#26334d]"><span class="text-[10px] text-[#9ba9c3]">کد عضویت</span><code dir="ltr" class="font-mono text-sm text-[#45d6cf]">' + escapeText(cls.join_code) + '</code></div>' : '') +
+          '<button type="button" data-open-room="' + escapeText(cls.join_code) + '" class="w-full mt-1 rounded-xl bg-[#18233a] border border-[#344563] py-2 text-xs font-bold">رفتن به کلاس زنده</button>' +
+          '</article>';
+      }).join('');
+      list.querySelectorAll('[data-open-room]').forEach(btn => btn.addEventListener('click', () => {
+        const code = btn.getAttribute('data-open-room');
+        if (typeof window.setHashCode === 'function') window.setHashCode(code);
+        else location.hash = '/' + code;
+      }));
+    }
+
+    async function renderAuthState(session) {
+      const user = session?.user || (await db.auth.getUser()).data?.user || null;
+      $('learningAuthPanel').classList.toggle('hidden', !!user);
+      $('learningWorkspace').classList.toggle('hidden', !user);
+      if (!user) return;
+      $('learningUserLabel').textContent = user.user_metadata?.display_name || user.email || 'کاربر واردشده';
+      await refreshClasses();
+    }
+
+    $('learningAuthForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = $('learningEmail').value.trim();
+      const password = $('learningPassword').value;
+      status('در حال ورود…');
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) return status(error.message, 'error');
+      status('ورود موفق بود.', 'success');
+      await renderAuthState(data.session);
+    });
+
+    $('learningSignupBtn')?.addEventListener('click', async () => {
+      const email = $('learningEmail').value.trim();
+      const password = $('learningPassword').value;
+      const displayName = $('learningDisplayName').value.trim();
+      if (!email || password.length < 8 || !displayName) {
+        return status('نام نمایشی، ایمیل و رمز عبور حداقل ۸ نویسه‌ای را کامل کن.', 'error');
+      }
+      status('در حال ساخت حساب…');
+      const { data, error } = await db.auth.signUp({
+        email, password, options: { data: { display_name: displayName } }
+      });
+      if (error) return status(error.message, 'error');
+      if (!data.session) return status('حساب ساخته شد. ایمیلت را تأیید کن و سپس وارد شو.', 'success');
+      status('حساب ساخته شد و وارد شدی.', 'success');
+      await renderAuthState(data.session);
+    });
+
+    $('learningLogoutBtn')?.addEventListener('click', async () => {
+      const { error } = await db.auth.signOut();
+      if (error) return workspaceStatus(error.message, 'error');
+      await renderAuthState(null);
+      status('از حساب خارج شدی.', 'success');
+    });
+
+    $('learningCreateClassForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return workspaceStatus('ابتدا وارد حساب شو.', 'error');
+      const title = $('learningClassTitle').value.trim();
+      const subject = $('learningClassSubject').value.trim();
+      const description = $('learningClassDescription').value.trim();
+      const { error } = await db.from('classes').insert({
+        teacher_id: user.id, title, subject, description
+      });
+      if (error) return workspaceStatus(error.message, 'error');
+      $('learningCreateClassForm').reset();
+      workspaceStatus('کلاس با موفقیت ساخته شد.', 'success');
+      await refreshClasses();
+    });
+
+    $('learningJoinClassForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const code = $('learningJoinCode').value.trim().toUpperCase();
+      if (!code) return workspaceStatus('کد کلاس را وارد کن.', 'error');
+      const { error } = await db.rpc('join_class_by_code', { p_code: code });
+      if (error) return workspaceStatus(error.message, 'error');
+      $('learningJoinClassForm').reset();
+      workspaceStatus('با موفقیت به کلاس پیوستی.', 'success');
+      await refreshClasses();
+    });
+
+    $('learningRefreshClassesBtn')?.addEventListener('click', refreshClasses);
+    db.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => renderAuthState(session), 0);
+    });
+    renderAuthState();
+  })();
+  </script>
+
 </body>
 </html>
