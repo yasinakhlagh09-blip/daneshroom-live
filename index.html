@@ -127,14 +127,63 @@
         radial-gradient(circle at 50% 45%, rgba(100,140,255,.10), transparent 58%),
         linear-gradient(135deg, #090e1c, #101a30);
     }
+    .slide-display-stage {
+      min-height: 0;
+      height: auto;
+      flex: 1 1 0%;
+      overflow: auto;
+      overscroll-behavior: contain;
+      place-items: center;
+      scrollbar-width: thin;
+      touch-action: pan-x pan-y;
+    }
     .slide-display-image {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: auto;
+      height: auto;
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
       object-position: center;
+      transform-origin: center center;
+      transition: transform .12s ease-out;
+      user-select: none;
+      -webkit-user-drag: none;
+      flex: none;
+    }
+    #slideZoomControls {
+      position: sticky;
+      top: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+      justify-self: end;
+      align-self: start;
+      margin-bottom: -42px;
+      direction: ltr;
+    }
+    #slideZoomControls button {
+      min-width: 36px;
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid rgba(148,163,184,.35);
+      border-radius: 10px;
+      background: rgba(8,13,26,.88);
+      color: #f2f5ff;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+    #slideZoomLevel {
+      display: grid;
+      place-items: center;
+      min-width: 54px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(8,13,26,.88);
+      color: #cbd5e1;
+      font-size: 11px;
+      direction: ltr;
     }
     @media (max-width: 640px) {
       .slide-display-stage {
@@ -1097,7 +1146,13 @@
             <div id="slideDisplayStage" class="slide-display-stage flex-1 rounded-b-2xl p-3 sm:p-5">
               <video id="screenShareVideo" autoplay muted playsinline controls class="hidden max-w-full max-h-full rounded-xl border border-[#26334d]"></video>
               <div id="remoteScreenShareGrid" class="hidden absolute inset-3 z-10 grid grid-cols-1 gap-3 overflow-y-auto content-start"></div>
-              <img id="slideDisplayImg" alt="اسلاید آموزشی" class="slide-display-image rounded-xl shadow-2xl" />
+              <div id="slideZoomControls" aria-label="ابزار بزرگ‌نمایی اسلاید">
+                <button id="slideZoomOutBtn" type="button" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
+                <span id="slideZoomLevel">100٪</span>
+                <button id="slideZoomInBtn" type="button" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">+</button>
+                <button id="slideZoomResetBtn" type="button" title="اندازه اصلی" aria-label="بازنشانی زوم">↺</button>
+              </div>
+              <img id="slideDisplayImg" alt="اسلاید آموزشی" draggable="false" class="slide-display-image rounded-xl shadow-2xl" />
               <div id="screenFallbackMessage" class="hidden text-center max-w-md space-y-2 p-4 rounded-2xl bg-[#121a2d]/95 border border-[#ffb84d]/40">
                 <div class="text-sm font-extrabold text-[#ffb84d]">امکان اشتراک صفحه‌نمایش در این محیط فراهم نشد</div>
                 <p class="text-xs text-[#c7d3ec] leading-relaxed">
@@ -2322,11 +2377,35 @@ function leaveLiveClassroom() {
         }
       }
 
+      let slideZoom = 1;
+      function applySlideZoom() {
+        const image = document.getElementById('slideDisplayImg');
+        const stage = document.getElementById('slideDisplayStage');
+        const level = document.getElementById('slideZoomLevel');
+        if (image) image.style.transform = `scale(${slideZoom})`;
+        if (level) level.textContent = Math.round(slideZoom * 100) + '٪';
+        if (stage) stage.classList.toggle('is-zoomed', slideZoom > 1);
+      }
+      function setSlideZoom(value) {
+        slideZoom = Math.min(4, Math.max(1, Number(value) || 1));
+        applySlideZoom();
+      }
+      function resetSlideZoom() {
+        slideZoom = 1;
+        applySlideZoom();
+        const stage = document.getElementById('slideDisplayStage');
+        if (stage) { stage.scrollTop = 0; stage.scrollLeft = 0; }
+      }
+
       function renderSlideView() {
         const switcher = document.getElementById('slideSwitcherBar');
         const active = appState.slides.find(s => s.id === appState.activeSlideId) || appState.slides[0];
 
         if (imgEl && active && !appState.screenStream) {
+          if (imgEl.dataset.currentSlideUrl !== active.url) {
+            imgEl.dataset.currentSlideUrl = active.url;
+            resetSlideZoom();
+          }
           imgEl.alt = active.title || 'اسلاید آموزشی';
           imgEl.onerror = () => showToast('نمایش این تصویر ممکن نشد؛ لطفاً دوباره بارگذاری کنید.', 'error');
           imgEl.src = active.url;
@@ -3207,6 +3286,39 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
         });
         document.addEventListener('fullscreenchange', updateSlideFullscreenButton);
 
+        const slideStage = document.getElementById('slideDisplayStage');
+        document.getElementById('slideZoomInBtn')?.addEventListener('click', () => setSlideZoom(slideZoom + 0.25));
+        document.getElementById('slideZoomOutBtn')?.addEventListener('click', () => setSlideZoom(slideZoom - 0.25));
+        document.getElementById('slideZoomResetBtn')?.addEventListener('click', resetSlideZoom);
+        slideStage?.addEventListener('wheel', (event) => {
+          if (event.ctrlKey || event.metaKey) {
+            event.preventDefault();
+            setSlideZoom(slideZoom + (event.deltaY < 0 ? 0.15 : -0.15));
+          }
+        }, { passive: false });
+        let slidePanPointer = null;
+        let slidePanStart = null;
+        slideStage?.addEventListener('pointerdown', (event) => {
+          if (slideZoom <= 1 || event.target.closest('#slideZoomControls')) return;
+          slidePanPointer = event.pointerId;
+          slidePanStart = { x: event.clientX, y: event.clientY, left: slideStage.scrollLeft, top: slideStage.scrollTop };
+          slideStage.setPointerCapture?.(event.pointerId);
+          slideStage.style.cursor = 'grabbing';
+        });
+        slideStage?.addEventListener('pointermove', (event) => {
+          if (slidePanPointer !== event.pointerId || !slidePanStart) return;
+          slideStage.scrollLeft = slidePanStart.left - (event.clientX - slidePanStart.x);
+          slideStage.scrollTop = slidePanStart.top - (event.clientY - slidePanStart.y);
+        });
+        const endSlidePan = () => {
+          slidePanPointer = null;
+          slidePanStart = null;
+          if (slideStage) slideStage.style.cursor = '';
+        };
+        slideStage?.addEventListener('pointerup', endSlidePan);
+        slideStage?.addEventListener('pointercancel', endSlidePan);
+        slideStage?.addEventListener('pointerleave', endSlidePan);
+
         document.getElementById('uploadSlideFileInput')?.addEventListener('change', async (e) => {
           const input = e.target;
           const file = input.files && input.files[0];
@@ -3216,8 +3328,8 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             input.value = '';
             return;
           }
-          if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-            showToast('فرمت مجاز تصویر فقط PNG، JPG یا WEBP است.', 'warn');
+          if (!file.type.startsWith('image/')) {
+            showToast('لطفاً یک فایل تصویری معتبر انتخاب کنید.', 'warn');
             input.value = '';
             return;
           }
