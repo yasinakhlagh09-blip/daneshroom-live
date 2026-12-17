@@ -1463,6 +1463,16 @@ function renderClassroomHeaderUI() {
       // =========================================================
       function broadcastEvent(payload) {
   if (!payload || typeof payload !== 'object') return;
+  const teacherOnlyEvents = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission'];
+  if (appState.role !== 'teacher' && teacherOnlyEvents.includes(payload.type)) {
+    showToast('این عملیات فقط در اختیار استاد است.', 'warn');
+    return;
+  }
+  if (appState.role !== 'teacher' && ['board-stroke', 'board-undo', 'board-clear', 'board-laser'].includes(payload.type) && !canDrawOnBoard()) {
+    showToast('برای استفاده از تخته باید از استاد اجازه بگیرید.', 'warn');
+    return;
+  }
+  if (appState.role !== 'teacher' && payload.type === 'slide-select') return;
   const envelope = {
     ...payload,
     roomCode: appState.currentCode,
@@ -1626,6 +1636,9 @@ function handleIncomingEvent(msg) {
                 renderParticipantsUI();
               } else if (msg.targetUserId === appState.authUserId) {
                 appState.studentPermissions[msg.permission] = enabled;
+                if (!enabled && msg.permission === 'media' && appState.localMediaStream) stopLocalMedia();
+                if (!enabled && msg.permission === 'share' && appState.screenStream) stopScreenShare(false);
+                if (!enabled && msg.permission === 'board') appState.isDrawing = false;
                 updateTeacherControlsVisibility();
                 showToast(enabled ? 'استاد به شما اجازه مشارکت داد.' : 'دسترسی مشارکت شما توسط استاد بسته شد.', enabled ? 'success' : 'info');
               }
@@ -3097,7 +3110,7 @@ function leaveLiveClassroom() {
 
               <div class="flex items-center gap-1.5 shrink-0">
                 ${u.handRaised ? '<span title="دست بالا" class="text-sm">✋</span>' : ''}
-                ${isTeacher && !isMe && u.role !== 'teacher' ? `
+                ${isTeacher && !isMe && u.role !== 'teacher' && (u.handRaised || Object.values(appState.studentGrants[u.userId] || {}).some(Boolean)) ? `
                   <div class="flex flex-wrap justify-end gap-1 max-w-[190px]">
                     ${['board','media','share'].map(cap => {
                       const enabled = appState.studentGrants[u.userId]?.[cap] === true;
