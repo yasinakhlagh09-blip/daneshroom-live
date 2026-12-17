@@ -249,6 +249,283 @@
         animation-iteration-count: 1 !important;
       }
     }
+  
+    /* =========================================================
+       DaneshRoom UI refresh — Arctic Indigo
+       خوانایی بالا، تخته کاغذی، ابزارهای منظم و چیدمان واکنش‌گرا
+       ========================================================= */
+    :root {
+      --dr-bg: #0b1220;
+      --dr-panel: #111c30;
+      --dr-panel-raised: #1a2942;
+      --dr-line: #30415f;
+      --dr-indigo: #7185ff;
+      --dr-teal: #42d6c3;
+      --dr-text: #f3f6ff;
+      --dr-muted: #b6c3d9;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(113,133,255,.17), transparent 34%),
+        radial-gradient(ellipse at 96% 14%, rgba(66,214,195,.10), transparent 30%),
+        linear-gradient(145deg, #09111f, #101b2e 58%, #0c1728);
+      color: var(--dr-text);
+    }
+    #classroomView {
+      background: #0a1322;
+      isolation: isolate;
+    }
+    #classroomView > header {
+      background: rgba(17,28,48,.96);
+      border-color: rgba(145,165,205,.18);
+      box-shadow: 0 8px 28px rgba(0,0,0,.18);
+      backdrop-filter: blur(16px);
+    }
+    #classroomView button {
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    #classroomView button:focus-visible,
+    #lobbyView button:focus-visible,
+    #classroomView input:focus-visible,
+    #classroomView select:focus-visible {
+      outline: 3px solid rgba(66,214,195,.9);
+      outline-offset: 2px;
+    }
+    #classroomView button:not(:disabled):hover {
+      filter: brightness(1.12);
+    }
+    #classroomView section.flex-1 > div:first-child {
+      background: #0d1829;
+    }
+    #stageTabBoardBtn[aria-pressed="true"],
+    #sidebarTabChatBtn[aria-pressed="true"],
+    #sidebarTabUsersBtn[aria-pressed="true"] {
+      box-shadow: 0 5px 18px rgba(113,133,255,.2);
+    }
+    #whiteboardPanel {
+      background: #fbfdff;
+      border: 1px solid #dce5f1;
+      border-radius: 0 0 16px 16px;
+      overflow: hidden;
+    }
+    #whiteboardPanel > div:first-child {
+      background: #f1f5fb;
+      border-color: #dce5f1;
+    }
+    #toggleBoardToolsBtn {
+      color: #233454;
+      background: #fff;
+      border-color: #cbd7e8;
+      box-shadow: 0 2px 8px rgba(24,44,77,.06);
+    }
+    #boardToolsPanel:not(.hidden) {
+      display: flex;
+      background: #f7f9fd;
+      border-color: #dce5f1;
+      gap: 9px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    #boardToolsPanel .wb-tool-btn,
+    #boardToolsPanel button:not(#toggleBoardFullscreenBtn) {
+      border: 1px solid #d5deeb;
+      color: #263754;
+      background: #fff;
+      min-height: 36px;
+      box-shadow: 0 1px 3px rgba(20,40,70,.05);
+    }
+    #boardToolsPanel .wb-tool-btn.bg-\\[\\#648cff\\],
+    #boardToolsPanel .wb-tool-btn[aria-pressed="true"] {
+      color: #fff;
+      background: #5368df;
+      border-color: #5368df;
+    }
+    #boardToolsPanel input[type="color"] {
+      width: 38px;
+      height: 36px;
+      padding: 3px;
+      background: white;
+      border: 1px solid #cbd7e8;
+    }
+    #boardToolsPanel select {
+      color: #263754;
+      background: white;
+      border-color: #cbd7e8;
+      min-height: 36px;
+    }
+    #boardToolsPanel #clearBoardBtn {
+      color: #b4233c;
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+    #boardToolsPanel #toggleBoardLockBtn {
+      color: #946200;
+      background: #fff8e6;
+      border-color: #f5d58b;
+    }
+    #boardToolsPanel #toggleBoardFullscreenBtn {
+      color: #087f75;
+      background: #e7fbf7;
+      border-color: #a6eee2;
+    }
+    #whiteboardCanvasWrap {
+      background: #fbfdff !important;
+      cursor: crosshair;
+      min-height: 260px;
+    }
+    #whiteboardCanvasWrap > div:first-child {
+      opacity: .9 !important;
+      background-image: radial-gradient(#d7e0ed 1px, transparent 1px) !important;
+      background-size: 24px 24px !important;
+    }
+    #whiteboardCanvas {
+      position: relative;
+      z-index: 1;
+    }
+    #remoteLaserPointer {
+      z-index: 5;
+    }
+    #slideSharePanel > div:first-child {
+      border-color: rgba(145,165,205,.2);
+      border-radius: 18px;
+      box-shadow: 0 16px 45px rgba(0,0,0,.18);
+    }
+    #slideSharePanel > div:first-child > div:first-child {
+      background: #172640;
+    }
+    .slide-display-stage {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(113,133,255,.12), transparent 60%),
+        #091321;
+    }
+    #startScreenShareBtn {
+      background: linear-gradient(120deg, #5368df, #6479ee);
+      box-shadow: 0 5px 16px rgba(83,104,223,.22);
+    }
+    #sidebarTabChatBtn, #sidebarTabUsersBtn {
+      min-height: 42px;
+    }
+    #classroomView aside {
+      background: #111c30;
+      border-color: rgba(145,165,205,.18);
+      box-shadow: -10px 0 30px rgba(0,0,0,.10);
+    }
+    #classroomView aside > div:first-child {
+      background: #0d1829;
+      padding: 8px;
+    }
+    #sidebarChatPanel > div:first-child {
+      background: #172640;
+      border-color: rgba(145,165,205,.14);
+    }
+    #chatMessagesContainer {
+      background:
+        radial-gradient(circle at 100% 0%, rgba(113,133,255,.055), transparent 36%),
+        #111c30;
+      scroll-behavior: smooth;
+    }
+    #chatSendForm {
+      background: #0c1728;
+      border-color: rgba(145,165,205,.18);
+      padding: 12px;
+    }
+    #chatMessageInput {
+      min-height: 44px;
+      background: #172640;
+      border-color: #3a4b6c;
+      color: #f3f6ff;
+    }
+    #chatSendBtn {
+      min-width: 76px;
+      background: #5368df;
+      box-shadow: 0 5px 16px rgba(83,104,223,.2);
+    }
+    #sidebarUsersPanel {
+      background: #111c30;
+    }
+    #participantsListContainer > * {
+      border-radius: 14px;
+    }
+    #raiseHandBottomBtn {
+      background: #5368df;
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow: 0 12px 32px rgba(27,42,105,.42);
+      min-height: 48px;
+    }
+    #mobileToolsMenu {
+      background: #14233b;
+      border-color: #3a4b6c;
+      box-shadow: 0 18px 45px rgba(0,0,0,.35);
+    }
+    #lobbyView > header,
+    #learningPortal {
+      border-color: rgba(145,165,205,.22);
+    }
+    #learningPortal {
+      box-shadow: 0 24px 75px rgba(0,0,0,.28);
+    }
+    #learningAuthPanel,
+    #learningWorkspace > div,
+    #learningToolsPanel {
+      border-color: rgba(145,165,205,.18);
+    }
+    @media (min-width: 1024px) {
+      #classroomView aside {
+        width: 390px;
+        min-width: 390px;
+      }
+    }
+    @media (max-width: 1023px) {
+      #classroomView aside {
+        height: 42vh;
+        min-height: 230px;
+        max-height: 48vh;
+        box-shadow: 0 -8px 24px rgba(0,0,0,.12);
+      }
+      #whiteboardPanel {
+        border-radius: 0;
+      }
+      #boardToolsPanel:not(.hidden) {
+        max-height: 132px;
+      }
+      #boardToolsPanel > div {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 3px;
+        scrollbar-width: thin;
+      }
+      #boardToolsPanel > div > * {
+        flex: 0 0 auto;
+      }
+      #raiseHandBottomBtn {
+        bottom: max(12px, env(safe-area-inset-bottom));
+      }
+    }
+    @media (max-width: 640px) {
+      #classroomView > header {
+        min-height: 58px;
+        height: auto;
+        padding-block: 9px;
+      }
+      #classroomView section.flex-1 > div:first-child > div:first-child {
+        width: 100%;
+        overflow-x: auto;
+      }
+      #mobileToolsBtn, #leaveClassroomBtn {
+        min-height: 38px;
+      }
+      #toggleBoardToolsBtn {
+        min-height: 40px;
+      }
+      #whiteboardCanvasWrap {
+        min-height: 230px;
+      }
+      #chatSendForm {
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+    }
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
@@ -691,7 +968,7 @@
               <div class="h-5 w-[1px] bg-[#26334d] mx-1"></div>
 
               <!-- انتخاب رنگ -->
-              <input id="boardColorPicker" type="color" value="#eef3ff" title="انتخاب رنگ"
+              <input id="boardColorPicker" type="color" value="#172554" title="انتخاب رنگ"
                 class="w-7 h-7 rounded-lg bg-transparent border border-[#344563] cursor-pointer" />
 
               <!-- ضخامت قلم -->
@@ -881,7 +1158,7 @@
         sidebarTab: 'chat', // 'chat' | 'users'
         // تخته سفید
         tool: 'pen',
-        color: '#eef3ff',
+        color: '#172554',
         strokeWidth: 4,
         boardLocked: false,
         strokes: [],
