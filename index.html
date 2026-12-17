@@ -653,7 +653,7 @@
       </div>
       </header>
 
-<section class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+<section class="flex-1 flex flex-col lg:flex-row-reverse min-h-0 overflow-hidden">
 
   <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
 
@@ -800,7 +800,8 @@
             </div>
 
             <div id="slideDisplayStage" class="slide-display-stage flex-1 rounded-b-2xl p-3 sm:p-5">
-              <video id="screenShareVideo" autoplay playsinline controls class="hidden max-w-full max-h-full rounded-xl border border-[#26334d]"></video>
+              <video id="screenShareVideo" autoplay muted playsinline controls class="hidden max-w-full max-h-full rounded-xl border border-[#26334d]"></video>
+              <div id="remoteScreenShareGrid" class="hidden absolute inset-3 z-10 grid grid-cols-1 gap-3 overflow-y-auto content-start"></div>
               <img id="slideDisplayImg" alt="اسلاید آموزشی" class="slide-display-image rounded-xl shadow-2xl" />
               <div id="screenFallbackMessage" class="hidden text-center max-w-md space-y-2 p-4 rounded-2xl bg-[#121a2d]/95 border border-[#ffb84d]/40">
                 <div class="text-sm font-extrabold text-[#ffb84d]">امکان اشتراک صفحه‌نمایش در این محیط فراهم نشد</div>
@@ -812,8 +813,8 @@
           </div>
         </div>
 
-      <!-- سایدبار راست: گفت‌وگو و حاضرین -->
-      <aside class="w-full lg:w-[370px] xl:w-[400px] h-[46vh] lg:h-auto bg-[#121a2d] border-t lg:border-t-0 lg:border-r border-[#26334d] flex flex-col shrink-0">
+      <!-- سایدبار چپ: گفت‌وگو و حاضرین -->
+      <aside class="w-full lg:w-[420px] xl:w-[460px] lg:min-w-[420px] h-[46vh] lg:h-auto bg-[#121a2d] border-t lg:border-t-0 lg:border-l border-[#26334d] flex flex-col shrink-0">
         <!-- تب‌های سایدبار -->
         <div class="grid grid-cols-2 bg-[#0e1526] border-b border-[#26334d] p-1.5 gap-1 shrink-0">
           <button id="sidebarTabChatBtn" type="button"
@@ -1995,8 +1996,8 @@ function leaveLiveClassroom() {
 
       function sendRtcSignal(to, signal) {
         const channel = appState.realtimeChannel;
-        if (!channel || !appState.authUserId || !to) return;
-        channel.send({
+        if (!channel || !appState.authUserId || !to) return Promise.resolve(false);
+        return channel.send({
           type: 'broadcast',
           event: 'room:event',
           payload: {
@@ -2008,7 +2009,48 @@ function leaveLiveClassroom() {
           }
         }).then(result => {
           if (result !== 'ok') console.warn('RTC signaling was not acknowledged:', result);
-        }).catch(error => console.error('RTC signaling failed:', error));
+          return result === 'ok';
+        }).catch(error => {
+          console.error('RTC signaling failed:', error);
+          return false;
+        });
+      }
+
+      function showRemoteScreenTile(peerId, stream, presenterName) {
+        const grid = document.getElementById('remoteScreenShareGrid');
+        if (!grid) return;
+        grid.classList.remove('hidden');
+        document.getElementById('slideDisplayImg')?.classList.add('hidden');
+        document.getElementById('screenShareVideo')?.classList.add('hidden');
+        let tile = document.getElementById('remote-screen-' + peerId);
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.id = 'remote-screen-' + peerId;
+          tile.className = 'w-full min-h-0 rounded-xl overflow-hidden border border-[#4de1c1]/40 bg-[#080d18] shadow-xl';
+          const label = document.createElement('div');
+          label.className = 'px-3 py-2 text-xs font-bold text-[#7de9e2] bg-[#121a2d]';
+          label.textContent = '🖥️ صفحه‌نمایش ' + (presenterName || appState.participants[peerId]?.name || 'همکلاسی');
+          const video = document.createElement('video');
+          video.autoplay = true;
+          video.playsInline = true;
+          video.className = 'block w-full max-h-[62vh] object-contain bg-black';
+          tile.append(label, video);
+          grid.appendChild(tile);
+        }
+        const video = tile.querySelector('video');
+        if (video && video.srcObject !== stream) {
+          video.srcObject = stream;
+          video.play().catch(() => showToast('برای دیدن صفحه اشتراک‌گذاری‌شده، یک‌بار روی ویدئو بزنید.', 'info'));
+        }
+      }
+
+      function clearRemoteScreenTile(peerId) {
+        document.getElementById('remote-screen-' + peerId)?.remove();
+        const grid = document.getElementById('remoteScreenShareGrid');
+        if (grid && !grid.children.length) {
+          grid.classList.add('hidden');
+          if (!appState.screenStream) document.getElementById('slideDisplayImg')?.classList.remove('hidden');
+        }
       }
 
       function removeRemoteMediaTile(peerId) {
@@ -2074,6 +2116,9 @@ function leaveLiveClassroom() {
         pc._ignoreOffer = false;
         pc._polite = String(appState.authUserId).localeCompare(String(peerId)) > 0;
         pc._remoteStream = new MediaStream();
+        pc._remoteStreams = new Map();
+        pc._remoteScreenStreamId = null;
+        pc._remoteScreenName = '';
         pc._pendingCandidates = [];
         appState.rtcPeers[peerId] = pc;
 
@@ -2087,13 +2132,16 @@ function leaveLiveClassroom() {
           if (event.candidate) sendRtcSignal(peerId, { type: 'candidate', candidate: event.candidate });
         };
         pc.ontrack = event => {
-          const stream = event.streams?.[0];
-          if (stream) {
-            showRemoteMediaTile(peerId, stream);
-          } else {
+          const stream = event.streams?.[0] || pc._remoteStream;
+          if (!event.streams?.[0]) {
             const exists = pc._remoteStream.getTracks().some(t => t.id === event.track.id);
             if (!exists) pc._remoteStream.addTrack(event.track);
-            showRemoteMediaTile(peerId, pc._remoteStream);
+          }
+          pc._remoteStreams.set(stream.id, stream);
+          if (pc._remoteScreenStreamId && stream.id === pc._remoteScreenStreamId) {
+            showRemoteScreenTile(peerId, stream, pc._remoteScreenName);
+          } else {
+            showRemoteMediaTile(peerId, stream);
           }
         };
         pc.onnegotiationneeded = async () => {
@@ -2122,6 +2170,20 @@ function leaveLiveClassroom() {
         if (message.roomCode !== appState.currentCode) return;
         try {
           const pc = createRtcPeerConnection(from);
+          if (signal.type === 'screen-share-start') {
+            pc._remoteScreenStreamId = signal.streamId || null;
+            pc._remoteScreenName = signal.presenterName || appState.participants[from]?.name || 'همکلاسی';
+            switchStageTab('slide', false);
+            const existingStream = pc._remoteStreams.get(pc._remoteScreenStreamId);
+            if (existingStream) showRemoteScreenTile(from, existingStream, pc._remoteScreenName);
+            return;
+          }
+          if (signal.type === 'screen-share-stop') {
+            pc._remoteScreenStreamId = null;
+            pc._remoteScreenName = '';
+            clearRemoteScreenTile(from);
+            return;
+          }
           if (signal.type === 'candidate') {
             if (signal.candidate && !pc._ignoreOffer) {
               if (pc.remoteDescription) {
@@ -2158,16 +2220,34 @@ function leaveLiveClassroom() {
         }
       }
 
+      async function addScreenShareToPeer(peerId, pc) {
+        const stream = appState.screenStream;
+        const track = stream?.getVideoTracks?.()[0];
+        if (!stream || !track || !pc || pc._localScreenStreamId === stream.id) return;
+        await sendRtcSignal(peerId, {
+          type: 'screen-share-start',
+          streamId: stream.id,
+          presenterName: appState.userName || 'استاد'
+        });
+        if (!pc.getSenders().some(sender => sender.track?.id === track.id)) {
+          pc.addTrack(track, stream);
+        }
+        pc._localScreenStreamId = stream.id;
+      }
+
       function connectRtcToPresentParticipants() {
-        if (!appState.inClass || !appState.realtimeChannel || !appState.localMediaStream) return;
-        Object.keys(appState.participants || {}).forEach(peerId => {
+        if (!appState.inClass || !appState.realtimeChannel || (!appState.localMediaStream && !appState.screenStream)) return;
+        Object.keys(appState.participants || {}).forEach(async peerId => {
           if (peerId === appState.authUserId) return;
           const pc = createRtcPeerConnection(peerId);
-          appState.localMediaStream.getTracks().forEach(track => {
-            if (!pc.getSenders().some(sender => sender.track?.id === track.id)) {
-              pc.addTrack(track, appState.localMediaStream);
-            }
-          });
+          if (appState.localMediaStream) {
+            appState.localMediaStream.getTracks().forEach(track => {
+              if (!pc.getSenders().some(sender => sender.track?.id === track.id)) {
+                pc.addTrack(track, appState.localMediaStream);
+              }
+            });
+          }
+          if (appState.screenStream) await addScreenShareToPeer(peerId, pc);
         });
       }
 
@@ -2223,6 +2303,14 @@ function leaveLiveClassroom() {
       }
 
       function stopLocalMedia() {
+        if (appState.screenStream) {
+          appState.screenStream.getTracks().forEach(track => track.stop());
+          appState.screenStream = null;
+          const screenVideo = document.getElementById('screenShareVideo');
+          if (screenVideo) { screenVideo.srcObject = null; screenVideo.classList.add('hidden'); }
+          const screenButton = document.getElementById('startScreenShareBtn');
+          if (screenButton) screenButton.textContent = '🖥️ اشتراک صفحه‌نمایش';
+        }
         closeAllRtcPeers();
         if (appState.localMediaStream) {
           appState.localMediaStream.getTracks().forEach(track => track.stop());
@@ -2254,7 +2342,39 @@ function leaveLiveClassroom() {
         updateLocalMediaButtons();
       }
 
+      async function stopScreenShare(showMessage = true) {
+        const stream = appState.screenStream;
+        if (!stream) return;
+        const track = stream.getVideoTracks()[0];
+        appState.screenStream = null;
+        for (const [peerId, pc] of Object.entries(appState.rtcPeers || {})) {
+          await sendRtcSignal(peerId, { type: 'screen-share-stop' });
+          const sender = pc.getSenders().find(item => item.track?.id === track?.id);
+          if (sender) {
+            try { pc.removeTrack(sender); } catch (error) { console.warn('Could not remove screen sender:', error); }
+          }
+          pc._localScreenStreamId = null;
+        }
+        if (track && track.readyState !== 'ended') track.stop();
+        const videoEl = document.getElementById('screenShareVideo');
+        if (videoEl) {
+          videoEl.pause();
+          videoEl.srcObject = null;
+          videoEl.classList.add('hidden');
+        }
+        if (!document.getElementById('remoteScreenShareGrid')?.children.length) {
+          document.getElementById('slideDisplayImg')?.classList.remove('hidden');
+        }
+        const button = document.getElementById('startScreenShareBtn');
+        if (button) button.textContent = '🖥️ اشتراک صفحه‌نمایش';
+        if (showMessage) showToast('اشتراک صفحه‌نمایش پایان یافت.', 'info');
+      }
+
       async function startScreenShareSafe() {
+        if (appState.screenStream) {
+          await stopScreenShare();
+          return;
+        }
         const videoEl = document.getElementById('screenShareVideo');
         const imgEl = document.getElementById('slideDisplayImg');
         const fallbackBox = document.getElementById('screenFallbackMessage');
@@ -2266,27 +2386,35 @@ function leaveLiveClassroom() {
             throw new Error('getDisplayMedia not available');
           }
           const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          const track = stream.getVideoTracks()[0];
+          if (!track) throw new Error('No display video track');
+          track.contentHint = 'detail';
           appState.screenStream = stream;
           if (videoEl) {
             videoEl.srcObject = stream;
             videoEl.classList.remove('hidden');
+            videoEl.play().catch(() => {});
           }
           if (imgEl) imgEl.classList.add('hidden');
+          switchStageTab('slide', false);
+          const button = document.getElementById('startScreenShareBtn');
+          if (button) button.textContent = '■ پایان اشتراک صفحه';
 
-          stream.getVideoTracks()[0].onended = () => {
-            appState.screenStream = null;
-            if (videoEl) {
-              videoEl.srcObject = null;
-              videoEl.classList.add('hidden');
-            }
-            if (imgEl) imgEl.classList.remove('hidden');
-            showToast('اشتراک صفحه‌نمایش پایان یافت.', 'info');
-          };
+          for (const peerId of Object.keys(appState.participants || {})) {
+            if (peerId === appState.authUserId) continue;
+            const pc = createRtcPeerConnection(peerId);
+            await addScreenShareToPeer(peerId, pc);
+          }
 
-          showToast('اشتراک صفحه‌نمایش فعال شد.', 'success');
+          track.onended = () => { stopScreenShare(); };
+          showToast('صفحه‌نمایش شما برای اعضای حاضر در کلاس ارسال می‌شود.', 'success');
         } catch (err) {
+          console.error('Screen share failed:', err);
+          if (appState.screenStream) await stopScreenShare(false);
           if (fallbackBox) fallbackBox.classList.remove('hidden');
-          showToast('اشتراک صفحه‌نمایش در این محیط محدود شد؛ از اسلایدها استفاده کنید.', 'warn');
+          showToast(err?.name === 'NotAllowedError'
+            ? 'اجازهٔ اشتراک صفحه داده نشد یا پنجرهٔ انتخاب بسته شد.'
+            : 'اشتراک صفحه در این مرورگر یا دستگاه پشتیبانی نمی‌شود.', 'warn');
         }
       }
 
