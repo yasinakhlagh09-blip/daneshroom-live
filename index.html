@@ -454,9 +454,9 @@
       </div>
     </section>
 
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start my-auto">
+    <main class="grid grid-cols-1 gap-7 items-start my-auto">
       <!-- کارت اطلاعات کلاس فعلی و لینک کوتاه (ستون راست) -->
-      <div class="lg:col-span-6 space-y-5">
+      <div class="w-full max-w-4xl mx-auto space-y-5">
         <div class="bg-[#121a2d] border border-[#26334d] rounded-3xl p-6 space-y-5 shadow-xl">
           <div class="flex items-start justify-between gap-3 border-b border-[#26334d] pb-4">
             <div>
@@ -513,53 +513,6 @@
         </div>
       </div>
 
-      <!-- کارت ورود مهمان یا استاد (ستون چپ) -->
-      <div class="lg:col-span-6">
-        <div class="bg-[#121a2d] border border-[#26334d] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5">
-          <!-- دو تب ورود: مهمان و استاد -->
-          <div class="grid grid-cols-2 bg-[#0b1324] p-1.5 rounded-2xl border border-[#26334d] gap-1.5">
-            <button id="tabGuestEntryBtn" type="button"
-              class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#648cff] text-white transition">
-              🧑‍🎓 ورود مهمان (دانش‌آموز)
-            </button>
-            <button id="tabTeacherEntryBtn" type="button"
-              class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-[#9ba9c3] hover:text-white transition">
-              👨‍🏫 ورود استاد / مدیر
-            </button>
-          </div>
-
-          <!-- فرم ورود مهمان -->
-          <form id="guestEntryForm" class="space-y-4">
-            <div>
-              <label for="guestNameInput" class="block text-xs font-bold text-[#c7d3ec] mb-2">نام و نام خانوادگی</label>
-              <input id="guestNameInput" type="text" maxlength="36" placeholder="مثلاً: سارا محمدی"
-                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#648cff] rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
-            </div>
-            <button id="enterAsGuestBtn" type="submit"
-              class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-gradient-to-l from-[#648cff] to-[#7c70ef] hover:opacity-95 text-white shadow-lg shadow-indigo-500/25 transition">
-              ورود به کلاس به عنوان مهمان
-            </button>
-          </form>
-
-          <!-- فرم ورود استاد / مدیر -->
-          <form id="teacherEntryForm" class="hidden space-y-4">
-            <div>
-              <label for="teacherNameInput" class="block text-xs font-bold text-[#c7d3ec] mb-2">نام استاد / مدرس</label>
-              <input id="teacherNameInput" type="text" maxlength="36" placeholder="مثلاً: استاد حسینی"
-                class="w-full bg-[#0b1324] border border-[#2c3a56] focus:border-[#45d6cf] rounded-xl px-4 py-3 text-sm text-white outline-none transition" />
-            </div>
-            <p class="text-xs leading-6 text-[#9ba9c3]">دسترسی استاد از حساب آموزشی و مالکیت کلاس بررسی می‌شود؛ رمز جداگانه‌ای لازم نیست.</p>
-            <button id="enterAsTeacherBtn" type="submit"
-              class="w-full py-3.5 rounded-xl font-extrabold text-sm bg-gradient-to-l from-[#45d6cf] to-[#34d399] hover:opacity-95 text-[#071326] shadow-lg shadow-emerald-500/20 transition">
-              ورود به کلاس با دسترسی استاد
-            </button>
-          </form>
-
-          <div class="pt-2 border-t border-[#26334d] text-[11px] text-[#9ba9c3] leading-relaxed">
-            راهنما: برای ورود زنده، ابتدا با حساب آموزشی وارد شو و عضو کلاس باش؛ کنترل‌های استاد فقط برای مالک همان کلاس فعال است.
-          </div>
-        </div>
-      </div>
     </main>
 
     <footer class="text-center text-xs text-[#72819d] pt-6">
@@ -1414,6 +1367,13 @@ async function joinServerRoom() {
   renderParticipantsUI();
   return { ok: true, role: appState.role };
 }
+
+window.enterLiveClassroomFromPortal = async (code, name, role) => {
+  appState.currentCode = String(code || '').trim().toLowerCase();
+  if (!appState.currentCode) throw new Error('کد کلاس مشخص نیست.');
+  setHashCode(appState.currentCode);
+  return enterLiveClassroom(name || 'کاربر', role || 'guest');
+};
 
 async function enterLiveClassroom(name, role, teacherPin = '') {
   appState.userName = name.trim();
@@ -3017,10 +2977,22 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
           '<button type="button" data-open-room="' + escapeText(cls.join_code) + '" class="w-full mt-1 rounded-xl bg-[#18233a] border border-[#344563] py-2 text-xs font-bold">رفتن به کلاس زنده</button>' +
           '</article>';
       }).join('');
-      list.querySelectorAll('[data-open-room]').forEach(btn => btn.addEventListener('click', () => {
+      list.querySelectorAll('[data-open-room]').forEach(btn => btn.addEventListener('click', async () => {
         const code = btn.getAttribute('data-open-room');
-        if (typeof window.setHashCode === 'function') window.setHashCode(code);
-        else location.hash = '/' + code;
+        const displayName = toolsUser?.user_metadata?.display_name || (toolsUser?.app_metadata?.account_type === 'teacher' ? 'استاد کلاس' : 'دانش‌آموز');
+        const owner = toolsClasses.some(c => c.join_code === code && c.teacher_id === toolsUser?.id);
+        btn.disabled = true;
+        btn.textContent = 'در حال ورود به کلاس…';
+        try {
+          if (typeof window.enterLiveClassroomFromPortal !== 'function') throw new Error('ورود یکپارچه آماده نیست؛ صفحه را تازه‌سازی کن.');
+          await window.enterLiveClassroomFromPortal(code, displayName, owner ? 'teacher' : 'guest');
+        } catch (error) {
+          console.error('Open live class failed:', error);
+          workspaceStatus(error?.message || 'ورود به کلاس ناموفق بود.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'رفتن به کلاس زنده';
+        }
       }));
       if (selector?.value) await loadClassTools();
     }
