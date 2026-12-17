@@ -621,6 +621,8 @@
     </div>
   </div>
 
+  <div id="remoteMediaGrid" class="hidden fixed bottom-5 right-5 z-40 w-56 sm:w-72 max-h-[55vh] overflow-y-auto flex flex-col gap-2"></div>
+
   <!-- ========================================================= -->
   <!-- بخش دوم: محیط کلاس آنلاین زنده -->
   <!-- ========================================================= -->
@@ -939,6 +941,7 @@
         activeSlideId: 'slide-1',
         screenStream: null,
         localMediaStream: null,
+        rtcPeers: {},
         micEnabled: true,
         cameraEnabled: true,
         // چت و حاضرین
@@ -1164,6 +1167,10 @@ function handleIncomingEvent(msg) {
             }
             break;
 
+          case 'rtc-signal':
+            handleRtcSignal(msg);
+            break;
+
           case 'presence':
             if (msg.user) {
               appState.participants[msg.user.userId] = {
@@ -1357,6 +1364,7 @@ async function joinServerRoom() {
       });
       appState.participants = participants;
       renderParticipantsUI();
+      connectRtcToPresentParticipants();
     });
 
   await new Promise((resolve, reject) => {
@@ -1976,8 +1984,180 @@ function leaveLiveClassroom() {
         }
       }
 
+
+      // تماس صوتی/تصویری همتا‌به‌همتا با سیگنالینگ امن کلاس
+      const rtcConfig = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+      };
+
+      function sendRtcSignal(to, signal) {
+        const channel = appState.realtimeChannel;
+        if (!channel || !appState.authUserId || !to) return;
+        channel.send({
+          type: 'broadcast',
+          event: 'room:event',
+          payload: {
+            type: 'rtc-signal',
+            roomCode: appState.currentCode,
+            from: appState.authUserId,
+            to,
+            signal
+          }
+        }).then(result => {
+          if (result !== 'ok') console.warn('RTC signaling was not acknowledged:', result);
+        }).catch(error => console.error('RTC signaling failed:', error));
+      }
+
+      function removeRemoteMediaTile(peerId) {
+        document.getElementById('remote-media-' + peerId)?.remove();
+        const grid = document.getElementById('remoteMediaGrid');
+        if (grid && !grid.children.length) grid.classList.add('hidden');
+      }
+
+      function showRemoteMediaTile(peerId, stream) {
+        const grid = document.getElementById('remoteMediaGrid');
+        if (!grid) return;
+        grid.classList.remove('hidden');
+        let tile = document.getElementById('remote-media-' + peerId);
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.id = 'remote-media-' + peerId;
+          tile.className = 'rounded-xl overflow-hidden border border-[#344563] bg-[#121a2d] shadow-xl';
+          const video = document.createElement('video');
+          video.autoplay = true;
+          video.playsInline = true;
+          video.className = 'w-full aspect-video object-cover bg-black';
+          video.dataset.peerVideo = peerId;
+          const label = document.createElement('div');
+          label.className = 'px-2 py-1.5 text-[11px] text-[#c7d3ec]';
+          label.textContent = appState.participants[peerId]?.name || 'همکلاسی';
+          tile.append(video, label);
+          grid.appendChild(tile);
+        }
+        const video = tile.querySelector('video');
+        if (video && video.srcObject !== stream) {
+          video.srcObject = stream;
+          video.play().catch(() => {
+            showToast('برای شنیدن صدای کلاس، یک‌بار روی صفحه بزنید.', 'info');
+          });
+        }
+      }
+
+      function closeRtcPeer(peerId) {
+        const pc = appState.rtcPeers?.[peerId];
+        if (pc) {
+          pc.ontrack = null;
+          pc.onicecandidate = null;
+          pc.onnegotiationneeded = null;
+          pc.close();
+          delete appState.rtcPeers[peerId];
+        }
+        removeRemoteMediaTile(peerId);
+      }
+
+      function closeAllRtcPeers() {
+        Object.keys(appState.rtcPeers || {}).forEach(closeRtcPeer);
+        const grid = document.getElementById('remoteMediaGrid');
+        if (grid) {
+          grid.innerHTML = '';
+          grid.classList.add('hidden');
+        }
+      }
+
+      function createRtcPeerConnection(peerId) {
+        if (appState.rtcPeers[peerId]) return appState.rtcPeers[peerId];
+        const pc = new RTCPeerConnection(rtcConfig);
+        pc._makingOffer = false;
+        pc._ignoreOffer = false;
+        pc._polite = String(appState.authUserId).localeCompare(String(peerId)) > 0;
+        pc._remoteStream = new MediaStream();
+        appState.rtcPeers[peerId] = pc;
+
+        if (appState.localMediaStream) {
+          appState.localMediaStream.getTracks().forEach(track => {
+            pc.addTrack(track, appState.localMediaStream);
+          });
+        }
+
+        pc.onicecandidate = event => {
+          if (event.candidate) sendRtcSignal(peerId, { type: 'candidate', candidate: event.candidate });
+        };
+        pc.ontrack = event => {
+          const stream = event.streams?.[0];
+          if (stream) {
+            showRemoteMediaTile(peerId, stream);
+          } else {
+            const exists = pc._remoteStream.getTracks().some(t => t.id === event.track.id);
+            if (!exists) pc._remoteStream.addTrack(event.track);
+            showRemoteMediaTile(peerId, pc._remoteStream);
+          }
+        };
+        pc.onnegotiationneeded = async () => {
+          try {
+            pc._makingOffer = true;
+            await pc.setLocalDescription();
+            sendRtcSignal(peerId, { type: 'description', description: pc.localDescription });
+          } catch (error) {
+            console.error('RTC offer creation failed:', error);
+          } finally {
+            pc._makingOffer = false;
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+            closeRtcPeer(peerId);
+          }
+        };
+        return pc;
+      }
+
+      async function handleRtcSignal(message) {
+        const from = message?.from;
+        const signal = message?.signal;
+        if (!from || from === appState.authUserId || !signal || message.to !== appState.authUserId) return;
+        if (message.roomCode !== appState.currentCode) return;
+        try {
+          const pc = createRtcPeerConnection(from);
+          if (signal.type === 'candidate') {
+            if (signal.candidate && !pc._ignoreOffer) {
+              try { await pc.addIceCandidate(signal.candidate); }
+              catch (error) { if (!pc._ignoreOffer) throw error; }
+            }
+            return;
+          }
+          if (signal.type !== 'description' || !signal.description) return;
+          const description = signal.description;
+          const readyForOffer = !pc._makingOffer &&
+            (pc.signalingState === 'stable' || pc._settingRemoteAnswer);
+          const offerCollision = description.type === 'offer' && !readyForOffer;
+          pc._ignoreOffer = !pc._polite && offerCollision;
+          if (pc._ignoreOffer) return;
+          if (offerCollision && pc._polite) {
+            await pc.setLocalDescription({ type: 'rollback' });
+          }
+          await pc.setRemoteDescription(description);
+          if (description.type === 'offer') {
+            await pc.setLocalDescription();
+            sendRtcSignal(from, { type: 'description', description: pc.localDescription });
+          }
+        } catch (error) {
+          console.error('RTC signaling handler failed:', error);
+          showToast('برقراری تماس با یکی از اعضای کلاس ناموفق بود.', 'warn');
+        }
+      }
+
+      function connectRtcToPresentParticipants() {
+        if (!appState.inClass || !appState.realtimeChannel || !appState.localMediaStream) return;
+        Object.keys(appState.participants || {}).forEach(peerId => {
+          if (peerId !== appState.authUserId) createRtcPeerConnection(peerId);
+        });
+      }
+
       // =========================================================
-      // پیش‌نمایش محلی دوربین و میکروفون (هنوز ارسال به سایر کاربران نیست)
+      // دوربین و میکروفون کلاس
       // =========================================================
       async function startLocalMedia() {
         if (appState.localMediaStream) {
@@ -2001,7 +2181,8 @@ function leaveLiveClassroom() {
           const cam = document.getElementById('cameraToggleBtn');
           [mic, cam].forEach(btn => { if (btn) { btn.disabled = false; btn.classList.remove('opacity-50'); } });
           updateLocalMediaButtons();
-          showToast('پیش‌نمایش دوربین و میکروفون روی همین دستگاه فعال شد.', 'success');
+          connectRtcToPresentParticipants();
+          showToast('دوربین و میکروفون فعال شد؛ در حال اتصال به اعضای کلاس…', 'success');
         } catch (err) {
           const msg = err?.name === 'NotAllowedError'
             ? 'اجازه دوربین یا میکروفون داده نشد.'
@@ -2027,6 +2208,7 @@ function leaveLiveClassroom() {
       }
 
       function stopLocalMedia() {
+        closeAllRtcPeers();
         if (appState.localMediaStream) {
           appState.localMediaStream.getTracks().forEach(track => track.stop());
           appState.localMediaStream = null;
@@ -2381,9 +2563,12 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
 console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('leaveClassroomBtn')?.addEventListener('click', leaveLiveClassroom);
         document.getElementById('mediaStartBtn')?.addEventListener('click', startLocalMedia);
+        document.getElementById('mobileMediaStartBtn')?.addEventListener('click', startLocalMedia);
         document.getElementById('mediaStopBtn')?.addEventListener('click', stopLocalMedia);
         document.getElementById('micToggleBtn')?.addEventListener('click', toggleLocalMic);
+        document.getElementById('mobileMicToggleBtn')?.addEventListener('click', toggleLocalMic);
         document.getElementById('cameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
+        document.getElementById('mobileCameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
 
         // تب‌های صحنه اصلی
         document.getElementById('stageTabBoardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
