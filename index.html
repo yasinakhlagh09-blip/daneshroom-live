@@ -1187,6 +1187,7 @@
         activeSlideId: 'slide-1',
         screenStream: null,
         localMediaStream: null,
+        mediaStarting: false,
         rtcPeers: {},
         micEnabled: true,
         cameraEnabled: true,
@@ -1699,7 +1700,7 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
   resizeWhiteboardCanvas();
   publishPresence();
 
-  if (role === 'teacher') {
+  if (appState.role === 'teacher') {
     const cls = appState.classes[appState.currentCode];
     broadcastEvent({
       type: 'class-meta',
@@ -2535,14 +2536,15 @@ function leaveLiveClassroom() {
       // دوربین و میکروفون کلاس
       // =========================================================
       async function startLocalMedia() {
-        if (appState.localMediaStream) {
-          showToast('دوربین و میکروفون از قبل فعال هستند.', 'info');
+        if (appState.localMediaStream || appState.mediaStarting) {
+          if (appState.localMediaStream) showToast('دوربین و میکروفون از قبل فعال هستند.', 'info');
           return;
         }
         if (!navigator.mediaDevices?.getUserMedia) {
           showToast('مرورگر اجازه دسترسی به دوربین و میکروفون را نمی‌دهد؛ سایت را با HTTPS باز کنید.', 'warn');
           return;
         }
+        appState.mediaStarting = true;
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
           appState.localMediaStream = stream;
@@ -2563,6 +2565,8 @@ function leaveLiveClassroom() {
             ? 'اجازه دوربین یا میکروفون داده نشد.'
             : 'دوربین یا میکروفون در دسترس نیست.';
           showToast(msg, 'error');
+        } finally {
+          appState.mediaStarting = false;
         }
       }
 
@@ -2983,18 +2987,11 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
           const name = (nameInput?.value || '').trim() || 'استاد کلاس';
           enterLiveClassroom(name, 'teacher');
         });
-        console.log('HEADER TYPE:', typeof renderClassroomHeaderUI);
-        console.log('LEAVE TYPE:', typeof leaveLiveClassroom);
-        console.log('ENTER TYPE:', typeof enterLiveClassroom);
-console.log('ENTER TYPE:', typeof enterLiveClassroom);
         document.getElementById('leaveClassroomBtn')?.addEventListener('click', leaveLiveClassroom);
         document.getElementById('mediaStartBtn')?.addEventListener('click', startLocalMedia);
-        document.getElementById('mobileMediaStartBtn')?.addEventListener('click', startLocalMedia);
         document.getElementById('mediaStopBtn')?.addEventListener('click', stopLocalMedia);
         document.getElementById('micToggleBtn')?.addEventListener('click', toggleLocalMic);
-        document.getElementById('mobileMicToggleBtn')?.addEventListener('click', toggleLocalMic);
         document.getElementById('cameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
-        document.getElementById('mobileCameraToggleBtn')?.addEventListener('click', toggleLocalCamera);
 
         // تب‌های صحنه اصلی
         document.getElementById('stageTabBoardBtn')?.addEventListener('click', () => switchStageTab('whiteboard'));
