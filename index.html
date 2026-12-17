@@ -1300,6 +1300,8 @@
         messages: [],
         participants: {},
         handRaised: false,
+        studentPermissions: { board: false, media: false, share: false },
+        studentGrants: {},
         // همگام‌سازی زنده
         channel: null,
         socket: null,
@@ -1471,7 +1473,7 @@ function renderClassroomHeaderUI() {
   const channel = appState.realtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission'];
     const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
     (async () => {
       if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
@@ -1500,7 +1502,7 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
-        const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+        const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission'];
         if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
@@ -1616,6 +1618,20 @@ function handleIncomingEvent(msg) {
             }
             break;
 
+          case 'teacher-set-permission':
+            if (msg.targetUserId && msg.permission && ['board', 'media', 'share'].includes(msg.permission)) {
+              const enabled = Boolean(msg.enabled);
+              if (appState.role === 'teacher') {
+                appState.studentGrants[msg.targetUserId] = { ...(appState.studentGrants[msg.targetUserId] || {}), [msg.permission]: enabled };
+                renderParticipantsUI();
+              } else if (msg.targetUserId === appState.authUserId) {
+                appState.studentPermissions[msg.permission] = enabled;
+                updateTeacherControlsVisibility();
+                showToast(enabled ? 'استاد به شما اجازه مشارکت داد.' : 'دسترسی مشارکت شما توسط استاد بسته شد.', enabled ? 'success' : 'info');
+              }
+            }
+            break;
+
           case 'teacher-mute-user':
             if (msg.targetUserId === appState.userId) {
               showToast('استاد وضعیت میکروفون/دست شما را مدیریت کرد.', 'warn');
@@ -1684,6 +1700,8 @@ async function joinServerRoom() {
 
   const isTeacher = cls.teacher_id === user.id;
   appState.role = isTeacher ? 'teacher' : 'guest';
+  appState.studentPermissions = { board: false, media: false, share: false };
+  appState.studentGrants = {};
   appState.authUserId = user.id;
   appState.currentClassId = cls.id;
   appState.currentCode = String(cls.join_code).toLowerCase();
@@ -1818,6 +1836,7 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
 
   resizeWhiteboardCanvas();
   publishPresence();
+  updateTeacherControlsVisibility();
 
   if (appState.role === 'teacher') {
     const cls = appState.classes[appState.currentCode];
@@ -2047,10 +2066,38 @@ function leaveLiveClassroom() {
         });
       }
 
-      function canDrawOnBoard() {
-        if (appState.boardLocked && appState.role !== 'teacher') {
-          return false;
+      function hasStudentPermission(permission) {
+        return appState.role === 'teacher' || appState.studentPermissions?.[permission] === true;
+      }
+
+      function updateTeacherControlsVisibility() {
+        const teacher = appState.role === 'teacher';
+        const boardAllowed = hasStudentPermission('board');
+        const mediaAllowed = hasStudentPermission('media');
+        const shareAllowed = hasStudentPermission('share');
+        const setVisible = (id, visible) => document.getElementById(id)?.classList.toggle('hidden', !visible);
+        setVisible('stageTabBoardBtn', teacher);
+        setVisible('stageTabSlideBtn', teacher);
+        setVisible('toggleBoardToolsBtn', teacher || boardAllowed);
+        if (!teacher && !boardAllowed) {
+          document.getElementById('boardToolsPanel')?.classList.add('hidden');
+          document.getElementById('boardToolsPanel')?.classList.remove('flex');
+          document.getElementById('toggleBoardToolsBtn')?.setAttribute('aria-expanded', 'false');
         }
+        setVisible('undoBoardBtn', teacher);
+        setVisible('clearBoardBtn', teacher);
+        setVisible('toggleBoardLockBtn', teacher);
+        setVisible('startScreenShareBtn', teacher || shareAllowed);
+        document.querySelector('#uploadSlideFileInput')?.closest('label')?.classList.toggle('hidden', !teacher);
+        setVisible('toggleSlideLockBtn', teacher);
+        ['mediaStartBtn','mediaStopBtn','micToggleBtn','cameraToggleBtn','mobileMediaStartBtn','mobileMicToggleBtn','mobileCameraToggleBtn']
+          .forEach(id => setVisible(id, teacher || mediaAllowed));
+        setVisible('mobileToolsBtn', teacher || mediaAllowed);
+      }
+
+      function canDrawOnBoard() {
+        if (appState.role !== 'teacher' && !hasStudentPermission('board')) return false;
+        if (appState.boardLocked && appState.role !== 'teacher') return false;
         return true;
       }
 
@@ -2137,7 +2184,7 @@ function leaveLiveClassroom() {
         }
 
         if (!canDrawOnBoard()) {
-          showToast('تخته سفید توسط استاد قفل شده است.', 'warn');
+          showToast(appState.role !== 'teacher' && !hasStudentPermission('board') ? 'برای نوشتن روی تخته باید از استاد اجازه بگیرید.' : 'تخته سفید توسط استاد قفل شده است.', 'warn');
           return;
         }
 
@@ -2412,7 +2459,7 @@ function leaveLiveClassroom() {
         if (switcher) {
           switcher.innerHTML = appState.slides.map((sl, idx) => {
             const isSel = sl.id === (active ? active.id : '');
-            const canSelect = appState.role === 'teacher' || !appState.slidesLocked;
+            const canSelect = appState.role === 'teacher';
             const canDelete = appState.role === 'teacher' && Boolean(sl.storagePath);
             return `
               <div class="inline-flex items-center gap-1 rounded-lg border ${isSel ? 'border-[#45d6cf]' : 'border-[#26334d]'} bg-[#0b1324] p-1">
@@ -2713,6 +2760,10 @@ function leaveLiveClassroom() {
       // دوربین و میکروفون کلاس
       // =========================================================
       async function startLocalMedia() {
+        if (appState.role !== 'teacher' && !hasStudentPermission('media')) {
+          showToast('برای فعال‌کردن دوربین و میکروفون باید از استاد اجازه بگیرید.', 'warn');
+          return;
+        }
         if (appState.localMediaStream || appState.mediaStarting) {
           if (appState.localMediaStream) showToast('دوربین و میکروفون از قبل فعال هستند.', 'info');
           return;
@@ -2800,6 +2851,7 @@ function leaveLiveClassroom() {
       }
 
       function toggleLocalMic() {
+        if (appState.role !== 'teacher' && !hasStudentPermission('media')) return;
         if (!appState.localMediaStream) return;
         appState.micEnabled = !appState.micEnabled;
         appState.localMediaStream.getAudioTracks().forEach(track => { track.enabled = appState.micEnabled; });
@@ -2807,6 +2859,7 @@ function leaveLiveClassroom() {
       }
 
       function toggleLocalCamera() {
+        if (appState.role !== 'teacher' && !hasStudentPermission('media')) return;
         if (!appState.localMediaStream) return;
         appState.cameraEnabled = !appState.cameraEnabled;
         appState.localMediaStream.getVideoTracks().forEach(track => { track.enabled = appState.cameraEnabled; });
@@ -2842,6 +2895,10 @@ function leaveLiveClassroom() {
       }
 
       async function startScreenShareSafe() {
+        if (appState.role !== 'teacher' && !hasStudentPermission('share')) {
+          showToast('برای اشتراک‌گذاری صفحه باید از استاد اجازه بگیرید.', 'warn');
+          return;
+        }
         if (appState.screenStream) {
           await stopScreenShare();
           return;
@@ -3040,6 +3097,15 @@ function leaveLiveClassroom() {
 
               <div class="flex items-center gap-1.5 shrink-0">
                 ${u.handRaised ? '<span title="دست بالا" class="text-sm">✋</span>' : ''}
+                ${isTeacher && !isMe && u.role !== 'teacher' ? `
+                  <div class="flex flex-wrap justify-end gap-1 max-w-[190px]">
+                    ${['board','media','share'].map(cap => {
+                      const enabled = appState.studentGrants[u.userId]?.[cap] === true;
+                      const label = cap === 'board' ? 'تخته' : cap === 'media' ? 'صدا/تصویر' : 'اشتراک';
+                      return `<button type="button" data-permission-uid="${escapeHtml(u.userId)}" data-permission-cap="${cap}" data-permission-enabled="${enabled}" class="teacher-permission-btn px-2 py-1 rounded-lg text-[10px] font-bold ${enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-[#18233a] text-[#c7d3ec] border border-[#344563]'}" title="${enabled ? 'لغو اجازه ' : 'اجازه '} ${label}">${enabled ? '✓ ' : '+ '}${label}</button>`;
+                    }).join('')}
+                  </div>
+                ` : ''}
                 ${isTeacher && !isMe ? `
                   <button type="button" data-mute-uid="${escapeHtml(u.userId)}" title="مدیریت صدا"
                     class="teacher-mute-btn px-2 py-1 rounded-lg bg-[#18233a] hover:bg-[#233250] text-[10px] font-bold text-[#c7d3ec]">
@@ -3056,6 +3122,19 @@ function leaveLiveClassroom() {
             </div>
           `;
         }).join('');
+
+        listEl.querySelectorAll('.teacher-permission-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-permission-uid');
+            const permission = btn.getAttribute('data-permission-cap');
+            if (!uid || !['board', 'media', 'share'].includes(permission)) return;
+            const enabled = btn.getAttribute('data-permission-enabled') !== 'true';
+            appState.studentGrants[uid] = { ...(appState.studentGrants[uid] || {}), [permission]: enabled };
+            broadcastEvent({ type: 'teacher-set-permission', targetUserId: uid, permission, enabled });
+            renderParticipantsUI();
+            showToast(`دسترسی ${permission === 'board' ? 'تخته' : permission === 'media' ? 'صدا و تصویر' : 'اشتراک صفحه'} ${enabled ? 'اعطا شد' : 'لغو شد'}.`, 'success');
+          });
+        });
 
         listEl.querySelectorAll('.teacher-mute-btn').forEach(btn => {
           btn.addEventListener('click', () => {
