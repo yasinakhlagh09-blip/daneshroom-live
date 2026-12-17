@@ -152,15 +152,12 @@
       flex: none;
     }
     #slideZoomControls {
-      position: sticky;
+      position: absolute;
       top: 10px;
       right: 10px;
       z-index: 20;
       display: flex;
       gap: 6px;
-      justify-self: end;
-      align-self: start;
-      margin-bottom: -42px;
       direction: ltr;
     }
     #slideZoomControls button {
@@ -3291,10 +3288,8 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
         document.getElementById('slideZoomOutBtn')?.addEventListener('click', () => setSlideZoom(slideZoom - 0.25));
         document.getElementById('slideZoomResetBtn')?.addEventListener('click', resetSlideZoom);
         slideStage?.addEventListener('wheel', (event) => {
-          if (event.ctrlKey || event.metaKey) {
-            event.preventDefault();
-            setSlideZoom(slideZoom + (event.deltaY < 0 ? 0.15 : -0.15));
-          }
+          event.preventDefault();
+          setSlideZoom(slideZoom + (event.deltaY < 0 ? 0.15 : -0.15));
         }, { passive: false });
         let slidePanPointer = null;
         let slidePanStart = null;
