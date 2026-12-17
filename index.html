@@ -541,7 +541,25 @@
       }
     }
 
-  </style>
+  
+    /* Dark whiteboard surface */
+    #whiteboardPanel,
+    #whiteboardPanel:fullscreen,
+    #whiteboardPanel.wb-fullscreen-fallback {
+      background: #05070b !important;
+    }
+    #whiteboardCanvasWrap {
+      background: #05070b !important;
+    }
+    #whiteboardCanvasWrap > div:first-child {
+      background-color: #05070b !important;
+      background-image: radial-gradient(rgba(148,163,184,.16) 1px, transparent 1px) !important;
+      background-size: 24px 24px !important;
+    }
+    #whiteboardCanvas {
+      background: #05070b !important;
+    }
+</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
