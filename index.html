@@ -1055,6 +1055,7 @@
                   🖼️ بارگذاری اسلاید / تصویر
                   <input id="uploadSlideFileInput" type="file" accept="image/*" class="hidden" />
                 </label>
+                <button id="toggleSlideLockBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/30 text-amber-200 text-xs font-bold transition" aria-pressed="false">🔒 قفل اسلایدها</button>
                 <button id="slideFullscreenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#45d6cf]/15 hover:bg-[#45d6cf]/25 border border-[#45d6cf]/40 text-[#45d6cf] text-xs font-bold transition" aria-label="نمایش تمام صفحه اسلاید">⛶ تمام‌صفحه</button>
               </div>
 
@@ -1203,6 +1204,7 @@
         // اسلاید و اشتراک صفحه
         slides: JSON.parse(JSON.stringify(DEFAULT_SLIDES)),
         activeSlideId: 'slide-1',
+        slidesLocked: false,
         screenStream: null,
         localMediaStream: null,
         mediaStarting: false,
@@ -1386,7 +1388,7 @@ function renderClassroomHeaderUI() {
   const channel = appState.realtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
     const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
     (async () => {
       if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
@@ -1415,7 +1417,7 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
-        const teacherOnly = ['chat-lock', 'board-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+        const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
         if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
@@ -1501,8 +1503,22 @@ function handleIncomingEvent(msg) {
             }
             break;
 
-          case 'slide-select':
+          case 'slide-lock':
+            appState.slidesLocked = Boolean(msg.locked);
+            updateSlideLockUI();
+            renderSlideView();
+            break;
+
+          case 'slide-delete':
             if (msg.slideId) {
+              appState.slides = appState.slides.filter(slide => slide.id !== msg.slideId);
+              if (appState.activeSlideId === msg.slideId) appState.activeSlideId = appState.slides[0]?.id || '';
+              renderSlideView();
+            }
+            break;
+
+          case 'slide-select':
+            if (msg.slideId && (appState.role === 'teacher' || !appState.slidesLocked)) {
               appState.activeSlideId = msg.slideId;
               renderSlideView();
             }
@@ -1710,6 +1726,7 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
   renderClassroomHeaderUI();
   updateTeacherControlsVisibility();
   updateBoardLockUI();
+  updateSlideLockUI();
   updateChatLockUI();
   updateRaiseHandButtonUI();
   renderParticipantsUI();
@@ -1722,6 +1739,7 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
   if (appState.role === 'teacher') {
     const cls = appState.classes[appState.currentCode];
     broadcastEvent({
+      broadcastEvent({ type: 'slide-lock', locked: appState.slidesLocked });
       type: 'class-meta',
       title: cls?.title || 'کلاس آنلاین'
     });
@@ -2214,7 +2232,7 @@ function leaveLiveClassroom() {
           const { data: signed, error: signedError } = await db.storage
             .from('class-files').createSignedUrl(row.storage_path, 3600);
           if (signedError) throw signedError;
-          const slide = { id: row.slide_id, title: row.title, url: signed.signedUrl };
+          const slide = { id: row.slide_id, title: row.title, url: signed.signedUrl, storagePath: row.storage_path };
           const index = appState.slides.findIndex(item => item.id === row.slide_id);
           if (index >= 0) appState.slides[index] = slide;
           else appState.slides.push(slide);
@@ -2238,8 +2256,42 @@ function leaveLiveClassroom() {
         if (error) throw error;
       }
 
+      function updateSlideLockUI() {
+        const button = document.getElementById('toggleSlideLockBtn');
+        if (button) {
+          button.classList.toggle('hidden', appState.role !== 'teacher');
+          button.textContent = appState.slidesLocked ? '🔓 باز کردن اسلایدها' : '🔒 قفل اسلایدها';
+          button.setAttribute('aria-pressed', String(appState.slidesLocked));
+        }
+      }
+
+      async function deleteSharedSlide(slideId) {
+        if (appState.role !== 'teacher' || !appState.currentClassId || !slideId) return;
+        const slide = appState.slides.find(item => item.id === slideId);
+        if (!slide?.storagePath) return showToast('فقط اسلایدهای بارگذاری‌شده قابل حذف هستند.', 'warn');
+        if (!window.confirm('این اسلاید برای همه اعضای کلاس حذف شود؟')) return;
+        const db = window.daneshroomDb;
+        try {
+          const { error } = await db.from('class_slides').delete().eq('class_id', appState.currentClassId).eq('slide_id', slideId);
+          if (error) throw error;
+          const { error: storageError } = await db.storage.from('class-files').remove([slide.storagePath]);
+          if (storageError) console.warn('Slide storage cleanup failed:', storageError.message);
+          appState.slides = appState.slides.filter(item => item.id !== slideId);
+          if (appState.activeSlideId === slideId) {
+            appState.activeSlideId = appState.slides[0]?.id || '';
+            if (appState.activeSlideId) await persistActiveSlide(appState.activeSlideId);
+          }
+          renderSlideView();
+          broadcastEvent({ type: 'slide-delete', slideId });
+          if (appState.activeSlideId) broadcastEvent({ type: 'slide-select', slideId: appState.activeSlideId });
+          showToast('اسلاید از کلاس حذف شد.', 'success');
+        } catch (error) {
+          console.error('Slide deletion failed:', error);
+          showToast('حذف اسلاید ناموفق بود: ' + (error.message || 'خطای نامشخص'), 'error');
+        }
+      }
+
       function renderSlideView() {
-        const imgEl = document.getElementById('slideDisplayImg');
         const switcher = document.getElementById('slideSwitcherBar');
         const active = appState.slides.find(s => s.id === appState.activeSlideId) || appState.slides[0];
 
@@ -2253,22 +2305,21 @@ function leaveLiveClassroom() {
         if (switcher) {
           switcher.innerHTML = appState.slides.map((sl, idx) => {
             const isSel = sl.id === (active ? active.id : '');
+            const canSelect = appState.role === 'teacher' || !appState.slidesLocked;
+            const canDelete = appState.role === 'teacher' && Boolean(sl.storagePath);
             return `
-              <button type="button" data-slide-id="${escapeHtml(sl.id)}"
-                class="slide-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
-                  isSel
-                    ? 'bg-[#45d6cf]/20 border-[#45d6cf] text-[#45d6cf]'
-                    : 'bg-[#0b1324] border-[#26334d] text-[#9ba9c3] hover:text-white'
-                }">
-                اسلاید ${idx + 1}
-              </button>
+              <div class="inline-flex items-center gap-1 rounded-lg border ${isSel ? 'border-[#45d6cf]' : 'border-[#26334d]'} bg-[#0b1324] p-1">
+                <button type="button" data-slide-id="${escapeHtml(sl.id)}" ${canSelect ? '' : 'disabled title="اسلایدها توسط استاد قفل شده‌اند"'} class="slide-switch-btn px-2 py-1 rounded-md text-[11px] font-bold transition disabled:opacity-50 disabled:cursor-not-allowed ${isSel ? 'bg-[#45d6cf]/20 text-[#45d6cf]' : 'text-[#9ba9c3] hover:text-white'}">اسلاید ${idx + 1}</button>
+                ${canDelete ? `<button type="button" data-delete-slide="${escapeHtml(sl.id)}" title="حذف اسلاید" aria-label="حذف اسلاید ${idx + 1}" class="px-2 py-1 rounded-md text-xs font-bold text-rose-300 hover:bg-rose-500/15">🗑️</button>` : ''}
+              </div>
             `;
           }).join('');
 
+          switcher.querySelectorAll('[data-delete-slide]').forEach(btn => btn.addEventListener('click', () => deleteSharedSlide(btn.getAttribute('data-delete-slide'))));
           switcher.querySelectorAll('.slide-switch-btn').forEach(btn => {
             btn.addEventListener('click', () => {
               const sid = btn.getAttribute('data-slide-id');
-              if (sid) {
+              if (sid && (appState.role === 'teacher' || !appState.slidesLocked)) {
                 appState.activeSlideId = sid;
                 renderSlideView();
                 if (appState.role === 'teacher') {
@@ -3095,6 +3146,14 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
 
         // اشتراک صفحه‌نمایش و بارگذاری اسلاید
         document.getElementById('startScreenShareBtn')?.addEventListener('click', startScreenShareSafe);
+        document.getElementById('toggleSlideLockBtn')?.addEventListener('click', () => {
+          if (appState.role !== 'teacher') return;
+          appState.slidesLocked = !appState.slidesLocked;
+          updateSlideLockUI();
+          renderSlideView();
+          broadcastEvent({ type: 'slide-lock', locked: appState.slidesLocked });
+          showToast(appState.slidesLocked ? 'تعویض اسلایدها برای دانش‌آموزان قفل شد.' : 'قفل اسلایدها باز شد.', 'info');
+        });
 
         const slideFullscreenBtn = document.getElementById('slideFullscreenBtn');
         const slidePanelForFullscreen = document.getElementById('slideSharePanel');
