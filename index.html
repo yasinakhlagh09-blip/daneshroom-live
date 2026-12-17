@@ -1533,7 +1533,7 @@ function renderClassroomHeaderUI() {
 
   let channel = appState.realtimeChannel;
   if (payload.type === 'chat') channel = appState.chatRealtimeChannel;
-  if (['board-stroke', 'board-undo', 'board-clear', 'board-laser'].includes(payload.type)) channel = appState.boardRealtimeChannel;
+  if (['board-stroke', 'board-undo', 'board-clear', 'board-laser', 'student-slide-custom'].includes(payload.type)) channel = appState.boardRealtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
     const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission', 'slide-select', 'slide-custom'];
@@ -1672,6 +1672,7 @@ function handleIncomingEvent(msg) {
             }
             break;
 
+          case 'student-slide-custom':
           case 'slide-custom':
             if (msg.slideId) {
               refreshSharedSlides(msg.slideId).catch(error => {
@@ -1764,7 +1765,7 @@ async function subscribeClassAuxChannel(suffix) {
   channel.on('broadcast', { event: 'room:event' }, ({ payload }) => {
     const allowedTypes = {
       chat: ['chat'],
-      board: ['board-stroke', 'board-undo', 'board-clear', 'board-laser'],
+      board: ['board-stroke', 'board-undo', 'board-clear', 'board-laser', 'student-slide-custom'],
       rtc: ['rtc-signal']
     };
     if (payload && allowedTypes[suffix]?.includes(payload.type)) {
@@ -2212,6 +2213,7 @@ async function leaveLiveClassroom() {
         const boardAllowed = hasStudentPermission('board');
         const mediaAllowed = hasStudentPermission('media');
         const shareAllowed = hasStudentPermission('share');
+        const slidesAllowed = hasStudentPermission('slides');
         const setVisible = (id, visible) => document.getElementById(id)?.classList.toggle('hidden', !visible);
         setVisible('stageTabBoardBtn', teacher);
         setVisible('stageTabSlideBtn', teacher);
@@ -2225,7 +2227,7 @@ async function leaveLiveClassroom() {
         setVisible('clearBoardBtn', teacher);
         setVisible('toggleBoardLockBtn', teacher);
         setVisible('startScreenShareBtn', teacher || shareAllowed);
-        document.querySelector('#uploadSlideFileInput')?.closest('label')?.classList.toggle('hidden', !teacher);
+        document.querySelector('#uploadSlideFileInput')?.closest('label')?.classList.toggle('hidden', !(teacher || slidesAllowed));
         setVisible('toggleSlideLockBtn', teacher);
         ['mediaStartBtn','mediaStopBtn','micToggleBtn','cameraToggleBtn','mobileMediaStartBtn','mobileMicToggleBtn','mobileCameraToggleBtn']
           .forEach(id => setVisible(id, teacher || mediaAllowed));
@@ -3251,9 +3253,9 @@ async function leaveLiveClassroom() {
                 ${u.handRaised ? '<span title="دست بالا" class="text-sm">✋</span>' : ''}
                 ${isTeacher && !isMe && u.role !== 'teacher' && (u.handRaised || Object.values(appState.studentGrants[u.userId] || {}).some(Boolean)) ? `
                   <div class="flex flex-wrap justify-end gap-1 max-w-[190px]">
-                    ${['board','media','share'].map(cap => {
+                    ${['board','media','share','slides'].map(cap => {
                       const enabled = appState.studentGrants[u.userId]?.[cap] === true;
-                      const label = cap === 'board' ? 'تخته' : cap === 'media' ? 'صدا/تصویر' : 'اشتراک';
+                      const label = cap === 'board' ? 'تخته' : cap === 'media' ? 'صدا/تصویر' : cap === 'share' ? 'اشتراک' : 'بارگذاری اسلاید';
                       return `<button type="button" data-permission-uid="${escapeHtml(u.userId)}" data-permission-cap="${cap}" data-permission-enabled="${enabled}" class="teacher-permission-btn px-2 py-1 rounded-lg text-[10px] font-bold ${enabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-[#18233a] text-[#c7d3ec] border border-[#344563]'}" title="${enabled ? 'لغو اجازه ' : 'اجازه '} ${label}">${enabled ? '✓ ' : '+ '}${label}</button>`;
                     }).join('')}
                   </div>
@@ -3279,7 +3281,7 @@ async function leaveLiveClassroom() {
           btn.addEventListener('click', async () => {
             const uid = btn.getAttribute('data-permission-uid');
             const permission = btn.getAttribute('data-permission-cap');
-            if (!uid || !['board', 'media', 'share'].includes(permission)) return;
+            if (!uid || !['board', 'media', 'share', 'slides'].includes(permission)) return;
             const enabled = btn.getAttribute('data-permission-enabled') !== 'true';
             const previous = appState.studentGrants[uid] || {};
             appState.studentGrants[uid] = { ...previous, [permission]: enabled };
@@ -3564,8 +3566,8 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
           const input = e.target;
           const file = input.files && input.files[0];
           if (!file) return;
-          if (appState.role !== 'teacher' || !appState.currentClassId || !appState.authUserId) {
-            showToast('فقط استادِ واردشده به کلاس می‌تواند اسلاید بارگذاری کند.', 'warn');
+          if ((appState.role !== 'teacher' && !hasStudentPermission('slides')) || !appState.currentClassId || !appState.authUserId) {
+            showToast('برای بارگذاری اسلاید باید از استاد اجازه بگیرید.', 'warn');
             input.value = '';
             return;
           }
@@ -3611,16 +3613,18 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             }, { onConflict: 'class_id,slide_id' });
             if (saveError) throw saveError;
 
-            uploadStage = 'فعال‌سازی اسلاید جدید';
-            const { error: deactivateError } = await db.from('class_slides')
-              .update({ is_active: false, updated_at: new Date().toISOString() })
-              .eq('class_id', appState.currentClassId)
-              .neq('slide_id', slideId);
-            if (deactivateError) throw deactivateError;
+            if (appState.role === 'teacher') {
+              uploadStage = 'فعال‌سازی اسلاید جدید';
+              const { error: deactivateError } = await db.from('class_slides')
+                .update({ is_active: false, updated_at: new Date().toISOString() })
+                .eq('class_id', appState.currentClassId)
+                .neq('slide_id', slideId);
+              if (deactivateError) throw deactivateError;
+            }
 
             uploadStage = 'آماده‌سازی نمایش اسلاید';
             await refreshSharedSlides(slideId);
-            broadcastEvent({ type: 'slide-custom', slideId });
+            broadcastEvent({ type: appState.role === 'teacher' ? 'slide-custom' : 'student-slide-custom', slideId });
             showToast('اسلاید با موفقیت ذخیره و برای اعضای کلاس ارسال شد.', 'success');
           } catch (error) {
             console.error('Shared slide upload failed at ' + uploadStage + ':', error);
