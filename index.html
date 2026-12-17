@@ -335,7 +335,7 @@
       min-height: 36px;
       box-shadow: 0 1px 3px rgba(20,40,70,.05);
     }
-    #boardToolsPanel .wb-tool-btn.bg-\\[\\#648cff\\],
+    #boardToolsPanel .wb-tool-btn[class*="bg-[#648cff]"],
     #boardToolsPanel .wb-tool-btn[aria-pressed="true"] {
       color: #fff;
       background: #5368df;
@@ -2084,7 +2084,7 @@ function leaveLiveClassroom() {
         } else {
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = s.color || '#eef3ff';
+          ctx.strokeStyle = s.color || '#172554';
           ctx.fillStyle = s.color || '#eef3ff';
           ctx.lineWidth = s.size || 4;
         }
