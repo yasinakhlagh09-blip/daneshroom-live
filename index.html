@@ -1553,8 +1553,8 @@ function renderClassroomHeaderUI() {
       const result = await channel.send({ type: 'broadcast', event: eventName, payload: envelope });
       if (result !== 'ok') throw new Error('ارسال رویداد به سرویس زنده ناموفق بود.');
     })().catch(error => {
-      console.error('Realtime send error:', error);
-      showToast(error.message || 'ارسال اطلاعات کلاس ناموفق بود.', 'warn');
+      console.error('Realtime send error:', { message: error?.message, code: error?.code, status: error?.status, details: error?.details, channelTopic: channel?.topic, channelState: channel?.state, payloadType: payload.type });
+      showToast('ارسال به سرویس زنده ناموفق بود: ' + (error?.message || error?.code || error?.status || 'خطای نامشخص'), 'error');
     });
   }
 
@@ -1683,7 +1683,7 @@ function handleIncomingEvent(msg) {
             break;
 
           case 'teacher-set-permission':
-            if (msg.targetUserId && msg.permission && ['board', 'media', 'share'].includes(msg.permission)) {
+            if (msg.targetUserId && msg.permission && ['board', 'media', 'share', 'slides'].includes(msg.permission)) {
               const enabled = Boolean(msg.enabled);
               if (appState.role === 'teacher') {
                 appState.studentGrants[msg.targetUserId] = { ...(appState.studentGrants[msg.targetUserId] || {}), [msg.permission]: enabled };
@@ -1829,7 +1829,7 @@ async function joinServerRoom() {
   const isTeacher = cls.teacher_id === user.id || membership?.member_role === 'assistant';
   appState.role = isTeacher ? 'teacher' : 'guest';
   appState.classes[String(cls.join_code).toLowerCase()]={...(appState.classes[String(cls.join_code).toLowerCase()]||{}),code:String(cls.join_code).toLowerCase(),title:cls.title,isLive:true};
-  appState.studentPermissions = { board: false, media: false, share: false };
+  appState.studentPermissions = { board: false, media: false, share: false, slides: false };
   appState.studentGrants = {};
   appState.authUserId = user.id;
   appState.currentClassId = cls.id;
@@ -1843,7 +1843,7 @@ async function joinServerRoom() {
   appState.chatLocked = Boolean(roomState?.chat_locked);
   appState.boardLocked = Boolean(roomState?.board_locked);
   appState.studentGrants = roomState?.student_permissions || {};
-  appState.studentPermissions = appState.studentGrants[user.id] || { board: false, media: false, share: false };
+  appState.studentPermissions = appState.studentGrants[user.id] || { board: false, media: false, share: false, slides: false };
   updateChatLockUI();
   updateBoardLockUI();
 
@@ -3296,7 +3296,7 @@ async function leaveLiveClassroom() {
               if (error) throw error;
               broadcastEvent({ type: 'teacher-set-permission', targetUserId: uid, permission, enabled });
               renderParticipantsUI();
-              showToast(`دسترسی ${permission === 'board' ? 'تخته' : permission === 'media' ? 'صدا و تصویر' : 'اشتراک صفحه'} ${enabled ? 'اعطا شد' : 'لغو شد'}.`, 'success');
+              showToast(`دسترسی ${permission === 'board' ? 'تخته' : permission === 'media' ? 'صدا و تصویر' : permission === 'slides' ? 'بارگذاری اسلاید' : 'اشتراک صفحه'} ${enabled ? 'اعطا شد' : 'لغو شد'}.`, 'success');
             } catch (error) {
               appState.studentGrants[uid] = previous;
               renderParticipantsUI();
