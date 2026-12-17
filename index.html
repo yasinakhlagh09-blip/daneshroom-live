@@ -223,6 +223,21 @@
       height: 100dvh;
       background: #0b1020;
     }
+    /* Keep camera tiles above the board in both native and fallback fullscreen. */
+    #whiteboardPanel:fullscreen > #localMediaCard,
+    #whiteboardPanel.wb-fullscreen-fallback > #localMediaCard {
+      position: fixed !important;
+      z-index: 100001 !important;
+      left: max(1rem, env(safe-area-inset-left, 0px)) !important;
+      bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
+    }
+    #whiteboardPanel:fullscreen > #remoteMediaGrid,
+    #whiteboardPanel.wb-fullscreen-fallback > #remoteMediaGrid {
+      position: fixed !important;
+      z-index: 100002 !important;
+      right: max(1rem, env(safe-area-inset-right, 0px)) !important;
+      bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
+    }
     #whiteboardPanel.wb-fullscreen-fallback > #whiteboardCanvasWrap,
     #whiteboardPanel:fullscreen > #whiteboardCanvasWrap {
       min-height: 0;
@@ -1825,6 +1840,29 @@ function leaveLiveClassroom() {
       const boardFullscreenButton = document.getElementById('toggleBoardFullscreenBtn');
       const whiteboardPanel = document.getElementById('whiteboardPanel');
 
+      // Native fullscreen paints the fullscreen element in the browser top layer.
+      // Move camera tiles inside it while active so they remain visible and clickable.
+      function syncBoardMediaOverlays() {
+        const localCard = document.getElementById('localMediaCard');
+        const remoteGrid = document.getElementById('remoteMediaGrid');
+        const classroom = document.getElementById('classroomView');
+        const active = Boolean(whiteboardPanel && (
+          document.fullscreenElement === whiteboardPanel ||
+          whiteboardPanel.classList.contains('wb-fullscreen-fallback')
+        ));
+
+        if (active) {
+          if (localCard && localCard.parentElement !== whiteboardPanel) whiteboardPanel.appendChild(localCard);
+          if (remoteGrid && remoteGrid.parentElement !== whiteboardPanel) whiteboardPanel.appendChild(remoteGrid);
+          return;
+        }
+
+        // Restore the original document order after leaving fullscreen.
+        const home = classroom?.parentElement || document.body;
+        if (localCard && localCard.parentElement !== home) home.insertBefore(localCard, classroom || null);
+        if (remoteGrid && remoteGrid.parentElement !== home) home.insertBefore(remoteGrid, classroom || null);
+      }
+
       function updateBoardFullscreenButton() {
         if (!boardFullscreenButton || !whiteboardPanel) return;
         const active = document.fullscreenElement === whiteboardPanel || whiteboardPanel.classList.contains('wb-fullscreen-fallback');
@@ -1841,6 +1879,7 @@ function leaveLiveClassroom() {
             try { await document.exitFullscreen(); } catch (error) { console.warn('Exit fullscreen:', error); }
           }
           whiteboardPanel.classList.remove('wb-fullscreen-fallback');
+          syncBoardMediaOverlays();
           updateBoardFullscreenButton();
           requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 80));
           return;
@@ -1855,6 +1894,7 @@ function leaveLiveClassroom() {
         } else {
           whiteboardPanel.classList.add('wb-fullscreen-fallback');
         }
+        syncBoardMediaOverlays();
         updateBoardFullscreenButton();
         requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 120));
       }
@@ -1866,6 +1906,7 @@ function leaveLiveClassroom() {
         if (document.fullscreenElement !== whiteboardPanel) {
           whiteboardPanel?.classList.remove('wb-fullscreen-fallback');
         }
+        syncBoardMediaOverlays();
         updateBoardFullscreenButton();
         requestAnimationFrame(() => setTimeout(resizeWhiteboardCanvas, 80));
       });
