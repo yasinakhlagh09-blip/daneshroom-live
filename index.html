@@ -1692,13 +1692,9 @@ function handleIncomingEvent(msg) {
                 if (!enabled && msg.permission === 'media' && appState.localMediaStream) stopLocalMedia();
                 if (!enabled && msg.permission === 'share' && appState.screenStream) stopScreenShare(false);
                 if (!enabled && msg.permission === 'board') appState.isDrawing = false;
-                refreshPermissionChannels().then(() => {
-                  updateTeacherControlsVisibility();
-                }).catch(error => {
-                  console.error('Permission channel refresh failed:', error);
-                  updateTeacherControlsVisibility();
-                  showToast('به‌روزرسانی دسترسی مشارکت ناموفق بود.', 'error');
-                });
+                // RLS دسترسی ارسال را بر اساس student_permissions بررسی می‌کند؛
+                // نیازی به حذف و ساخت دوباره کانال‌ها پس از اعطای مجوز نیست.
+                updateTeacherControlsVisibility();
                 showToast(enabled ? 'استاد به شما اجازه مشارکت داد.' : 'دسترسی مشارکت شما توسط استاد بسته شد.', enabled ? 'success' : 'info');
               }
             }
