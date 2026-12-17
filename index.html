@@ -1188,6 +1188,7 @@
         screenStream: null,
         localMediaStream: null,
         mediaStarting: false,
+        mediaStartToken: 0,
         rtcPeers: {},
         micEnabled: true,
         cameraEnabled: true,
@@ -2545,8 +2546,13 @@ function leaveLiveClassroom() {
           return;
         }
         appState.mediaStarting = true;
+        const requestToken = ++appState.mediaStartToken;
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          if (!appState.inClass || requestToken !== appState.mediaStartToken) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
           appState.localMediaStream = stream;
           appState.micEnabled = true;
           appState.cameraEnabled = true;
@@ -2587,6 +2593,8 @@ function leaveLiveClassroom() {
       }
 
       function stopLocalMedia() {
+        // Invalidate any permission prompt that is still pending.
+        appState.mediaStartToken = (appState.mediaStartToken || 0) + 1;
         if (appState.screenStream) {
           Object.keys(appState.rtcPeers || {}).forEach(peerId => {
             sendRtcSignal(peerId, { type: 'screen-share-stop' });
