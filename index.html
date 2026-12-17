@@ -1388,7 +1388,7 @@ function renderClassroomHeaderUI() {
   const channel = appState.realtimeChannel;
   const db = window.daneshroomDb;
   if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
     const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
     (async () => {
       if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
@@ -1417,7 +1417,7 @@ function renderClassroomHeaderUI() {
 
 function handleIncomingEvent(msg) {
         if (!msg || !msg.type || msg.senderId === appState.userId) return;
-        const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
+        const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab'];
         if (teacherOnly.includes(msg.type) && msg._teacherVerified !== true) return;
         if (msg.roomCode && msg.roomCode !== appState.currentCode) return;
 
