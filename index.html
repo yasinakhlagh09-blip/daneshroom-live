@@ -1850,15 +1850,14 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
 
   resizeWhiteboardCanvas();
   publishPresence();
-  updateTeacherControlsVisibility();
 
   if (appState.role === 'teacher') {
     const cls = appState.classes[appState.currentCode];
     broadcastEvent({
-      broadcastEvent({ type: 'slide-lock', locked: appState.slidesLocked });
       type: 'class-meta',
       title: cls?.title || 'کلاس آنلاین'
     });
+    broadcastEvent({ type: 'slide-lock', locked: appState.slidesLocked });
   }
 
   if (!appState.heartbeatTimer) {
