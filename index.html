@@ -194,6 +194,18 @@
     #slideSharePanel:fullscreen > div { height: 100%; }
     #slideSharePanel:fullscreen #slideDisplayStage { min-height: 0; flex: 1 1 auto; }
     #slideSharePanel:fullscreen .slide-display-image { object-fit: contain; }
+    @media (max-width: 640px) {
+      #raiseHandBottomBtn {
+        top: max(5rem, calc(env(safe-area-inset-top) + 4.25rem));
+        left: 0.75rem;
+        bottom: auto;
+        transform: none;
+        z-index: 50;
+        max-width: calc(100vw - 1.5rem);
+        padding: 0.65rem 0.85rem;
+        font-size: 0.75rem;
+      }
+    }
     /* تم رنگی تازه: Midnight Aurora */
     :root {
       color-scheme: dark;
@@ -1221,7 +1233,7 @@
       </aside>
     </section>
     <button id="raiseHandBottomBtn" type="button" aria-pressed="false"
-      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition">
+      class="fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition">
       ✋ بالا بردن دست
     </button>
     </div>
@@ -3190,8 +3202,8 @@ async function leaveLiveClassroom() {
         btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
         btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
         btn.className = appState.handRaised
-          ? 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
-          : 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
+          ? 'fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
+          : 'fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
       }
 
       function renderParticipantsUI() {
