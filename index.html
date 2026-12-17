@@ -194,18 +194,6 @@
     #slideSharePanel:fullscreen > div { height: 100%; }
     #slideSharePanel:fullscreen #slideDisplayStage { min-height: 0; flex: 1 1 auto; }
     #slideSharePanel:fullscreen .slide-display-image { object-fit: contain; }
-    @media (max-width: 640px) {
-      #raiseHandBottomBtn {
-        top: max(5rem, calc(env(safe-area-inset-top) + 4.25rem));
-        left: 0.75rem;
-        bottom: auto;
-        transform: none;
-        z-index: 50;
-        max-width: calc(100vw - 1.5rem);
-        padding: 0.65rem 0.85rem;
-        font-size: 0.75rem;
-      }
-    }
     /* تم رنگی تازه: Midnight Aurora */
     :root {
       color-scheme: dark;
@@ -1145,7 +1133,7 @@
                 </button>
                 <label class="px-3 py-1.5 rounded-xl bg-[#0b1324] hover:bg-[#15223d] border border-[#344563] text-xs font-bold text-white cursor-pointer transition">
                   🖼️ بارگذاری اسلاید / تصویر
-                  <input id="uploadSlideFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                  <input id="uploadSlideFileInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" class="hidden" />
                 </label>
                 <button id="toggleSlideLockBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/30 text-amber-200 text-xs font-bold transition" aria-pressed="false">🔒 قفل اسلایدها</button>
                 <button id="slideFullscreenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#45d6cf]/15 hover:bg-[#45d6cf]/25 border border-[#45d6cf]/40 text-[#45d6cf] text-xs font-bold transition" aria-label="نمایش تمام صفحه اسلاید">⛶ تمام‌صفحه</button>
@@ -1165,6 +1153,7 @@
                 <button id="slideZoomResetBtn" type="button" title="اندازه اصلی" aria-label="بازنشانی زوم">↺</button>
               </div>
               <img id="slideDisplayImg" alt="اسلاید آموزشی" draggable="false" class="slide-display-image rounded-xl shadow-2xl" />
+              <iframe id="slideDisplayPdf" title="نمایش فایل PDF اسلاید" class="hidden w-full h-full min-h-[420px] rounded-xl border border-[#26334d] bg-white"></iframe>
               <div id="screenFallbackMessage" class="hidden text-center max-w-md space-y-2 p-4 rounded-2xl bg-[#121a2d]/95 border border-[#ffb84d]/40">
                 <div class="text-sm font-extrabold text-[#ffb84d]">امکان اشتراک صفحه‌نمایش در این محیط فراهم نشد</div>
                 <p class="text-xs text-[#c7d3ec] leading-relaxed">
@@ -1199,10 +1188,16 @@
               <button type="button" data-emoji="❓" class="quick-emoji-btn hover:scale-125 transition text-base">❓</button>
               <button type="button" data-emoji="🎉" class="quick-emoji-btn hover:scale-125 transition text-base">🎉</button>
             </div>
-            <button id="toggleChatLockBtn" type="button"
-              class="hidden px-2.5 py-1 rounded-lg bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-[11px] font-bold text-[#ffb84d]">
-              🔒 قفل چت
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="raiseHandBottomBtn" type="button" aria-pressed="false" disabled
+                class="hidden px-2.5 py-1.5 rounded-lg bg-[#18233a] hover:bg-[#233250] border border-[#648cff] text-white text-[11px] font-extrabold transition">
+                ✋ بالا بردن دست
+              </button>
+              <button id="toggleChatLockBtn" type="button"
+                class="hidden px-2.5 py-1 rounded-lg bg-[#18233a] hover:bg-[#233250] border border-[#344563] text-[11px] font-bold text-[#ffb84d]">
+                🔒 قفل چت
+              </button>
+            </div>
           </div>
 
           <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-3.5 space-y-3"></div>
@@ -1232,10 +1227,6 @@
 
       </aside>
     </section>
-    <button id="raiseHandBottomBtn" type="button" aria-pressed="false"
-      class="fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition">
-      ✋ بالا بردن دست
-    </button>
     </div>
   </div>
 
@@ -2595,15 +2586,30 @@ async function leaveLiveClassroom() {
         const switcher = document.getElementById('slideSwitcherBar');
         const active = appState.slides.find(s => s.id === appState.activeSlideId) || appState.slides[0];
 
-        if (imgEl && active && !appState.screenStream) {
-          if (imgEl.dataset.currentSlideUrl !== active.url) {
-            imgEl.dataset.currentSlideUrl = active.url;
-            resetSlideZoom();
+        const pdfFrame = document.getElementById('slideDisplayPdf');
+        if (active && !appState.screenStream) {
+          const isPdf = String(active.title || '').toLowerCase().endsWith('.pdf') || String(active.url || '').toLowerCase().includes('.pdf');
+          if (isPdf && pdfFrame) {
+            if (pdfFrame.dataset.currentSlideUrl !== active.url) {
+              pdfFrame.dataset.currentSlideUrl = active.url;
+              pdfFrame.src = active.url + '#toolbar=1&navpanes=0';
+            }
+            pdfFrame.classList.remove('hidden');
+            if (imgEl) imgEl.classList.add('hidden');
+          } else if (imgEl) {
+            if (imgEl.dataset.currentSlideUrl !== active.url) {
+              imgEl.dataset.currentSlideUrl = active.url;
+              resetSlideZoom();
+            }
+            imgEl.alt = active.title || 'اسلاید آموزشی';
+            imgEl.onerror = () => showToast('نمایش این تصویر ممکن نشد؛ لطفاً دوباره بارگذاری کنید.', 'error');
+            imgEl.src = active.url;
+            imgEl.classList.remove('hidden');
+            if (pdfFrame) pdfFrame.classList.add('hidden');
           }
-          imgEl.alt = active.title || 'اسلاید آموزشی';
-          imgEl.onerror = () => showToast('نمایش این تصویر ممکن نشد؛ لطفاً دوباره بارگذاری کنید.', 'error');
-          imgEl.src = active.url;
-          imgEl.classList.remove('hidden');
+        } else {
+          if (imgEl) imgEl.classList.add('hidden');
+          if (pdfFrame) pdfFrame.classList.add('hidden');
         }
 
         if (switcher) {
@@ -3202,8 +3208,8 @@ async function leaveLiveClassroom() {
         btn.setAttribute('aria-pressed', appState.handRaised ? 'true' : 'false');
         btn.textContent = appState.handRaised ? '✋ دست من بالاست؛ پایین آوردن' : '✋ بالا بردن دست';
         btn.className = appState.handRaised
-          ? 'fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#ffb84d]/20 border border-[#ffb84d] shadow-2xl text-[#ffb84d] text-sm font-extrabold transition'
-          : 'fixed top-24 left-5 z-[50] px-4 py-3 rounded-full bg-[#18233a] hover:bg-[#233250] border border-[#648cff] shadow-2xl text-white text-sm font-extrabold transition';
+          ? 'px-2.5 py-1.5 rounded-lg bg-[#ffb84d]/20 border border-[#ffb84d] text-[#ffb84d] text-[11px] font-extrabold transition'
+          : 'px-2.5 py-1.5 rounded-lg bg-[#18233a] hover:bg-[#233250] border border-[#648cff] text-white text-[11px] font-extrabold transition';
       }
 
       function renderParticipantsUI() {
@@ -3567,14 +3573,15 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             input.value = '';
             return;
           }
+          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
           const allowedSlideTypes = ['image/png', 'image/jpeg', 'image/webp'];
-          if (!allowedSlideTypes.includes(file.type)) {
-            showToast('فرمت اسلاید باید PNG، JPG یا WEBP باشد.', 'warn');
+          if (!allowedSlideTypes.includes(file.type) && !isPdf) {
+            showToast('فقط تصویر PNG، JPG، WEBP یا فایل PDF قابل بارگذاری است.', 'warn');
             input.value = '';
             return;
           }
-          if (file.size > 8 * 1024 * 1024) {
-            showToast('حجم تصویر باید حداکثر ۸ مگابایت باشد.', 'warn');
+          if (file.size > 9 * 1024 * 1024) {
+            showToast('حجم فایل باید حداکثر ۹ مگابایت باشد.', 'warn');
             input.value = '';
             return;
           }
@@ -3590,16 +3597,13 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
           const uploadLabel = input.closest('label');
           if (uploadLabel) uploadLabel.classList.add('opacity-60', 'pointer-events-none');
           input.disabled = true;
+          let uploadStage = 'ذخیره فایل در فضای کلاس';
           try {
             const { error: uploadError } = await db.storage.from('class-files')
-              .upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' });
+              .upload(path, file, { upsert: false, contentType: isPdf ? 'application/pdf' : file.type, cacheControl: '3600' });
             if (uploadError) throw uploadError;
 
-            const { error: deactivateError } = await db.from('class_slides')
-              .update({ is_active: false, updated_at: new Date().toISOString() })
-              .eq('class_id', appState.currentClassId);
-            if (deactivateError) throw deactivateError;
-
+            uploadStage = 'ثبت اسلاید در فهرست کلاس';
             const { error: saveError } = await db.from('class_slides').upsert({
               class_id: appState.currentClassId,
               slide_id: slideId,
@@ -3611,12 +3615,21 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             }, { onConflict: 'class_id,slide_id' });
             if (saveError) throw saveError;
 
+            uploadStage = 'فعال‌سازی اسلاید جدید';
+            const { error: deactivateError } = await db.from('class_slides')
+              .update({ is_active: false, updated_at: new Date().toISOString() })
+              .eq('class_id', appState.currentClassId)
+              .neq('slide_id', slideId);
+            if (deactivateError) throw deactivateError;
+
+            uploadStage = 'آماده‌سازی نمایش اسلاید';
             await refreshSharedSlides(slideId);
             broadcastEvent({ type: 'slide-custom', slideId });
-            showToast('تصویر در فضای مشترک کلاس ذخیره و برای همه ارسال شد.', 'success');
+            showToast('اسلاید با موفقیت ذخیره و برای اعضای کلاس ارسال شد.', 'success');
           } catch (error) {
-            console.error('Shared slide upload failed:', error);
-            showToast('بارگذاری اسلاید ناموفق بود: ' + (error.message || 'خطای نامشخص'), 'error');
+            console.error('Shared slide upload failed at ' + uploadStage + ':', error);
+            const details = [error.message, error.code, error.details, error.hint].filter(Boolean).join(' • ');
+            showToast('خطا در ' + uploadStage + ': ' + (details || 'خطای نامشخص'), 'error');
             try { await db.storage.from('class-files').remove([path]); } catch (_) {}
           } finally {
             input.value = '';
