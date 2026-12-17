@@ -2074,6 +2074,7 @@ function leaveLiveClassroom() {
         pc._ignoreOffer = false;
         pc._polite = String(appState.authUserId).localeCompare(String(peerId)) > 0;
         pc._remoteStream = new MediaStream();
+        pc._pendingCandidates = [];
         appState.rtcPeers[peerId] = pc;
 
         if (appState.localMediaStream) {
@@ -2123,8 +2124,12 @@ function leaveLiveClassroom() {
           const pc = createRtcPeerConnection(from);
           if (signal.type === 'candidate') {
             if (signal.candidate && !pc._ignoreOffer) {
-              try { await pc.addIceCandidate(signal.candidate); }
-              catch (error) { if (!pc._ignoreOffer) throw error; }
+              if (pc.remoteDescription) {
+                try { await pc.addIceCandidate(signal.candidate); }
+                catch (error) { if (!pc._ignoreOffer) throw error; }
+              } else {
+                pc._pendingCandidates.push(signal.candidate);
+              }
             }
             return;
           }
@@ -2139,6 +2144,10 @@ function leaveLiveClassroom() {
             await pc.setLocalDescription({ type: 'rollback' });
           }
           await pc.setRemoteDescription(description);
+          while (pc._pendingCandidates.length) {
+            const candidate = pc._pendingCandidates.shift();
+            try { await pc.addIceCandidate(candidate); } catch (candidateError) { console.warn('Queued ICE candidate rejected:', candidateError); }
+          }
           if (description.type === 'offer') {
             await pc.setLocalDescription();
             sendRtcSignal(from, { type: 'description', description: pc.localDescription });
@@ -2152,7 +2161,13 @@ function leaveLiveClassroom() {
       function connectRtcToPresentParticipants() {
         if (!appState.inClass || !appState.realtimeChannel || !appState.localMediaStream) return;
         Object.keys(appState.participants || {}).forEach(peerId => {
-          if (peerId !== appState.authUserId) createRtcPeerConnection(peerId);
+          if (peerId === appState.authUserId) return;
+          const pc = createRtcPeerConnection(peerId);
+          appState.localMediaStream.getTracks().forEach(track => {
+            if (!pc.getSenders().some(sender => sender.track?.id === track.id)) {
+              pc.addTrack(track, appState.localMediaStream);
+            }
+          });
         });
       }
 
