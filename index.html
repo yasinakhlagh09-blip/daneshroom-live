@@ -1133,7 +1133,7 @@
                 </button>
                 <label class="px-3 py-1.5 rounded-xl bg-[#0b1324] hover:bg-[#15223d] border border-[#344563] text-xs font-bold text-white cursor-pointer transition">
                   🖼️ بارگذاری اسلاید / تصویر
-                  <input id="uploadSlideFileInput" type="file" accept="image/*" class="hidden" />
+                  <input id="uploadSlideFileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
                 </label>
                 <button id="toggleSlideLockBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/30 text-amber-200 text-xs font-bold transition" aria-pressed="false">🔒 قفل اسلایدها</button>
                 <button id="slideFullscreenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#45d6cf]/15 hover:bg-[#45d6cf]/25 border border-[#45d6cf]/40 text-[#45d6cf] text-xs font-bold transition" aria-label="نمایش تمام صفحه اسلاید">⛶ تمام‌صفحه</button>
@@ -3555,8 +3555,9 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             input.value = '';
             return;
           }
-          if (!file.type.startsWith('image/')) {
-            showToast('لطفاً یک فایل تصویری معتبر انتخاب کنید.', 'warn');
+          const allowedSlideTypes = ['image/png', 'image/jpeg', 'image/webp'];
+          if (!allowedSlideTypes.includes(file.type)) {
+            showToast('فرمت اسلاید باید PNG، JPG یا WEBP باشد.', 'warn');
             input.value = '';
             return;
           }
@@ -3566,14 +3567,20 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             return;
           }
           const db = window.daneshroomDb;
-          const activeIndex = appState.slides.findIndex(sl => sl.id === appState.activeSlideId);
-          const slideId = activeIndex >= 0 ? appState.slides[activeIndex].id : ('custom_' + Date.now());
+          if (!db) {
+            showToast('اتصال به پایگاه داده برقرار نیست؛ دوباره وارد کلاس شوید.', 'error');
+            input.value = '';
+            return;
+          }
+          const slideId = 'custom_' + (window.crypto?.randomUUID?.() || (Date.now() + '_' + Math.random().toString(36).slice(2)));
           const safeName = file.name.replace(/[^\\w.\\-]/g, '_').slice(-100) || 'slide-image';
           const path = appState.currentClassId + '/slides/' + Date.now() + '-' + safeName;
-          const uploadButtonLabel = document.querySelector('label[for="uploadSlideFileInput"]');
+          const uploadLabel = input.closest('label');
+          if (uploadLabel) uploadLabel.classList.add('opacity-60', 'pointer-events-none');
+          input.disabled = true;
           try {
             const { error: uploadError } = await db.storage.from('class-files')
-              .upload(path, file, { upsert: false, contentType: file.type });
+              .upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' });
             if (uploadError) throw uploadError;
 
             const { error: deactivateError } = await db.from('class_slides')
@@ -3601,6 +3608,8 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             try { await db.storage.from('class-files').remove([path]); } catch (_) {}
           } finally {
             input.value = '';
+            input.disabled = false;
+            if (uploadLabel) uploadLabel.classList.remove('opacity-60', 'pointer-events-none');
           }
         });
 
