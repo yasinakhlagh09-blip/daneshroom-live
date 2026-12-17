@@ -1183,8 +1183,9 @@ function handleIncomingEvent(msg) {
             break;
 
           case 'leave':
-            if (msg.userId && appState.participants[msg.userId]) {
-              delete appState.participants[msg.userId];
+            if (msg.userId) {
+              closeRtcPeer(msg.userId);
+              if (appState.participants[msg.userId]) delete appState.participants[msg.userId];
               renderParticipantsUI();
             }
             break;
@@ -2089,6 +2090,7 @@ function leaveLiveClassroom() {
       }
 
       function closeRtcPeer(peerId) {
+        clearRemoteScreenTile(peerId);
         const pc = appState.rtcPeers?.[peerId];
         if (pc) {
           pc.ontrack = null;
@@ -2304,6 +2306,9 @@ function leaveLiveClassroom() {
 
       function stopLocalMedia() {
         if (appState.screenStream) {
+          Object.keys(appState.rtcPeers || {}).forEach(peerId => {
+            sendRtcSignal(peerId, { type: 'screen-share-stop' });
+          });
           appState.screenStream.getTracks().forEach(track => track.stop());
           appState.screenStream = null;
           const screenVideo = document.getElementById('screenShareVideo');
