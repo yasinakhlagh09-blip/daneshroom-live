@@ -1235,12 +1235,11 @@ function handleIncomingEvent(msg) {
             break;
 
           case 'slide-custom':
-            if (msg.slide) {
-              const existingIndex = appState.slides.findIndex(s => s.id === msg.slide.id);
-              if (existingIndex >= 0) appState.slides[existingIndex] = msg.slide;
-              else appState.slides.push(msg.slide);
-              appState.activeSlideId = msg.slide.id;
-              renderSlideView();
+            if (msg.slideId) {
+              refreshSharedSlides(msg.slideId).catch(error => {
+                console.error('Shared slide refresh failed:', error);
+                showToast('دریافت تصویر اسلاید از سرور ناموفق بود.', 'error');
+              });
             }
             break;
 
@@ -1399,6 +1398,9 @@ async function joinServerRoom() {
     });
   });
 
+  await refreshSharedSlides().catch(error => {
+    console.error('Initial shared slides load failed:', error);
+  });
   renderParticipantsUI();
   return { ok: true, role: appState.role };
 }
@@ -1892,6 +1894,42 @@ function leaveLiveClassroom() {
       // =========================================================
       // ۹. ارائه اسلاید و اشتراک صفحه‌نمایش
       // =========================================================
+      async function refreshSharedSlides(preferredSlideId = null) {
+        const db = window.daneshroomDb;
+        if (!db || !appState.currentClassId || !appState.authUserId) return;
+        const { data, error } = await db.from('class_slides')
+          .select('slide_id,title,storage_path,is_active,updated_at')
+          .eq('class_id', appState.currentClassId)
+          .order('updated_at', { ascending: true });
+        if (error) throw error;
+        for (const row of (data || [])) {
+          const { data: signed, error: signedError } = await db.storage
+            .from('class-files').createSignedUrl(row.storage_path, 3600);
+          if (signedError) throw signedError;
+          const slide = { id: row.slide_id, title: row.title, url: signed.signedUrl };
+          const index = appState.slides.findIndex(item => item.id === row.slide_id);
+          if (index >= 0) appState.slides[index] = slide;
+          else appState.slides.push(slide);
+          if (row.is_active) appState.activeSlideId = row.slide_id;
+        }
+        if (preferredSlideId) appState.activeSlideId = preferredSlideId;
+        renderSlideView();
+      }
+
+      async function persistActiveSlide(slideId) {
+        const db = window.daneshroomDb;
+        if (!db || appState.role !== 'teacher' || !appState.currentClassId) return;
+        const { error: clearError } = await db.from('class_slides')
+          .update({ is_active: false, updated_at: new Date().toISOString() })
+          .eq('class_id', appState.currentClassId);
+        if (clearError) throw clearError;
+        const { error } = await db.from('class_slides')
+          .update({ is_active: true, updated_at: new Date().toISOString() })
+          .eq('class_id', appState.currentClassId)
+          .eq('slide_id', slideId);
+        if (error) throw error;
+      }
+
       function renderSlideView() {
         const imgEl = document.getElementById('slideDisplayImg');
         const switcher = document.getElementById('slideSwitcherBar');
@@ -1925,6 +1963,12 @@ function leaveLiveClassroom() {
               if (sid) {
                 appState.activeSlideId = sid;
                 renderSlideView();
+                if (appState.role === 'teacher') {
+                  persistActiveSlide(sid).catch(error => {
+                    console.error('Persist active slide failed:', error);
+                    showToast('ذخیره اسلاید انتخاب‌شده ناموفق بود.', 'error');
+                  });
+                }
                 broadcastEvent({ type: 'slide-select', slideId: sid });
               }
             });
@@ -2439,52 +2483,62 @@ console.log('ENTER TYPE:', typeof enterLiveClassroom);
         });
         document.addEventListener('fullscreenchange', updateSlideFullscreenButton);
 
-        document.getElementById('uploadSlideFileInput')?.addEventListener('change', (e) => {
+        document.getElementById('uploadSlideFileInput')?.addEventListener('change', async (e) => {
           const input = e.target;
           const file = input.files && input.files[0];
           if (!file) return;
-          if (!file.type.startsWith('image/')) {
-            showToast('لطفاً یک فایل تصویری معتبر انتخاب کنید.', 'warn');
+          if (appState.role !== 'teacher' || !appState.currentClassId || !appState.authUserId) {
+            showToast('فقط استادِ واردشده به کلاس می‌تواند اسلاید بارگذاری کند.', 'warn');
             input.value = '';
             return;
           }
-          // سقف ۸ مگابایت برای جلوگیری از قطع‌شدن ارسال اسلاید در اتصال زنده
+          if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+            showToast('فرمت مجاز تصویر فقط PNG، JPG یا WEBP است.', 'warn');
+            input.value = '';
+            return;
+          }
           if (file.size > 8 * 1024 * 1024) {
             showToast('حجم تصویر باید حداکثر ۸ مگابایت باشد.', 'warn');
             input.value = '';
             return;
           }
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            if (typeof ev.target.result !== 'string' || !ev.target.result.startsWith('data:image/')) {
-              showToast('خواندن تصویر ناموفق بود؛ دوباره تلاش کنید.', 'error');
-              input.value = '';
-              return;
-            }
-            // تصویر تازه جای محتوای اسلاید فعال را می‌گیرد؛ زیر تصویر قبلی اضافه نمی‌شود.
-            const activeIndex = appState.slides.findIndex(sl => sl.id === appState.activeSlideId);
-            const activeSlide = activeIndex >= 0 ? appState.slides[activeIndex] : null;
-            const newSlide = {
-              id: activeSlide?.id || ('custom_' + Date.now()),
+          const db = window.daneshroomDb;
+          const activeIndex = appState.slides.findIndex(sl => sl.id === appState.activeSlideId);
+          const slideId = activeIndex >= 0 ? appState.slides[activeIndex].id : ('custom_' + Date.now());
+          const safeName = file.name.replace(/[^\\w.\\-]/g, '_').slice(-100) || 'slide-image';
+          const path = appState.currentClassId + '/slides/' + Date.now() + '-' + safeName;
+          const uploadButtonLabel = document.querySelector('label[for="uploadSlideFileInput"]');
+          try {
+            const { error: uploadError } = await db.storage.from('class-files')
+              .upload(path, file, { upsert: false, contentType: file.type });
+            if (uploadError) throw uploadError;
+
+            const { error: deactivateError } = await db.from('class_slides')
+              .update({ is_active: false, updated_at: new Date().toISOString() })
+              .eq('class_id', appState.currentClassId);
+            if (deactivateError) throw deactivateError;
+
+            const { error: saveError } = await db.from('class_slides').upsert({
+              class_id: appState.currentClassId,
+              slide_id: slideId,
               title: file.name,
-              url: ev.target.result
-            };
-            if (activeIndex >= 0) {
-              appState.slides[activeIndex] = newSlide;
-            } else {
-              appState.slides.push(newSlide);
-            }
-            appState.activeSlideId = newSlide.id;
-            renderSlideView();
-            broadcastEvent({ type: 'slide-custom', slide: newSlide });
-            showToast('تصویر جایگزین اسلاید فعال شد.', 'success');
+              storage_path: path,
+              is_active: true,
+              uploaded_by: appState.authUserId,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'class_id,slide_id' });
+            if (saveError) throw saveError;
+
+            await refreshSharedSlides(slideId);
+            broadcastEvent({ type: 'slide-custom', slideId });
+            showToast('تصویر در فضای مشترک کلاس ذخیره و برای همه ارسال شد.', 'success');
+          } catch (error) {
+            console.error('Shared slide upload failed:', error);
+            showToast('بارگذاری اسلاید ناموفق بود: ' + (error.message || 'خطای نامشخص'), 'error');
+            try { await db.storage.from('class-files').remove([path]); } catch (_) {}
+          } finally {
             input.value = '';
-          };
-          reader.onerror = () => {
-            showToast('خطا در خواندن فایل تصویر؛ دوباره انتخابش کنید.', 'error');
-            input.value = '';
-          };
-          reader.readAsDataURL(file);
+          }
         });
 
         // تب‌های سایدبار
