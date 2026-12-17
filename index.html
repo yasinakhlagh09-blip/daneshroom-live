@@ -768,6 +768,7 @@
             <summary class="font-bold text-sm cursor-pointer">کارنامه و نمرات</summary>
             <div id="gradesList" class="space-y-2 mt-3 text-xs">هنوز نمره‌ای ثبت نشده.</div>
           </details>
+          <details id="classRosterPanel" class="hidden rounded-xl bg-[#121a2d] border border-[#344563] p-3"><summary class="font-bold text-sm">مدیریت اعضا و نقش‌ها</summary><p class="text-[11px] text-[#9ba9c3] mt-2">فقط مالک کلاس می‌تواند دستیار تعیین کند.</p><div id="classRosterList" class="space-y-2 mt-3 text-xs"></div></details>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <details class="rounded-xl bg-[#121a2d] border border-[#344563] p-3" open>
               <summary class="font-bold text-sm cursor-pointer">حضور و غیاب</summary>
@@ -1313,7 +1314,11 @@
         socket: null,
         mqttClient: null,
         mqttConnected: false,
-        heartbeatTimer: null
+        heartbeatTimer: null,
+        currentLiveSessionId: null,
+        currentAttendanceSessionId: null,
+        attendanceJoinedAt: null,
+        connectionReportTimer: null
       };
 
       // =========================================================
@@ -1371,6 +1376,42 @@
         const base = `${window.location.origin}${window.location.pathname}`;
         return `${base}#/${cleanCode}`;
       }
+
+      async function startTrackedClassSession(){
+        const db=window.daneshroomDb;if(!db||!appState.currentClassId||!appState.authUserId||appState.role!=='teacher')return;
+        const cls=appState.classes[appState.currentCode]||{};
+        const live=await db.from('live_sessions').insert({class_id:appState.currentClassId,title:cls.title||'جلسه آنلاین',room_code:appState.currentCode+'-'+Date.now(),created_by:appState.authUserId}).select('id').single();
+        if(live.error)console.warn('Live session tracking:',live.error.message);else appState.currentLiveSessionId=live.data.id;
+        const att=await db.from('attendance_sessions').insert({class_id:appState.currentClassId,title:'حضور و غیاب - '+(cls.title||'جلسه آنلاین'),created_by:appState.authUserId}).select('id').single();
+        if(att.error)console.warn('Attendance tracking:',att.error.message);else appState.currentAttendanceSessionId=att.data.id;
+      }
+      async function joinTrackedAttendance(){
+        const db=window.daneshroomDb;if(!db||!appState.currentClassId||!appState.authUserId||appState.role==='teacher')return;
+        const {data,error}=await db.from('attendance_sessions').select('id').eq('class_id',appState.currentClassId).is('ends_at',null).order('starts_at',{ascending:false}).limit(1);
+        if(error||!data?.length)return;
+        const joinedAt=new Date().toISOString();
+        const saved=await db.from('attendance_records').upsert({session_id:data[0].id,student_id:appState.authUserId,attendance_status:'present',joined_at:joinedAt,left_at:null,duration_seconds:null},{onConflict:'session_id,student_id'});
+        if(saved.error)console.warn('Attendance join:',saved.error.message);else{appState.currentAttendanceSessionId=data[0].id;appState.attendanceJoinedAt=joinedAt;}
+      }
+      async function endTrackedClassSession(){
+        const db=window.daneshroomDb;if(!db||!appState.authUserId)return;const now=new Date();
+        if(appState.role==='teacher'){
+          if(appState.currentAttendanceSessionId){const x=await db.from('attendance_sessions').update({ends_at:now.toISOString()}).eq('id',appState.currentAttendanceSessionId);if(x.error)console.warn(x.error.message);}
+          if(appState.currentLiveSessionId){const x=await db.from('live_sessions').update({ended_at:now.toISOString()}).eq('id',appState.currentLiveSessionId);if(x.error)console.warn(x.error.message);}
+        }else if(appState.currentAttendanceSessionId&&appState.attendanceJoinedAt){
+          const duration=Math.max(0,Math.round((now.getTime()-new Date(appState.attendanceJoinedAt).getTime())/1000));
+          const x=await db.from('attendance_records').update({left_at:now.toISOString(),duration_seconds:duration}).eq('session_id',appState.currentAttendanceSessionId).eq('student_id',appState.authUserId);
+          if(x.error)console.warn(x.error.message);
+        }
+        appState.currentLiveSessionId=null;appState.currentAttendanceSessionId=null;appState.attendanceJoinedAt=null;
+      }
+      async function recordConnectionSnapshot(){
+        const db=window.daneshroomDb;if(!db||!appState.inClass||!appState.currentClassId||!appState.authUserId)return;
+        const net=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
+        const x=await db.from('connection_reports').insert({class_id:appState.currentClassId,live_session_id:appState.currentLiveSessionId,user_id:appState.authUserId,is_online:navigator.onLine!==false,effective_type:net?.effectiveType||null,connection_type:net?.type||null,downlink_mbps:Number.isFinite(net?.downlink)?net.downlink:null,rtt_ms:Number.isFinite(net?.rtt)?net.rtt:null});
+        if(x.error)console.warn('Connection report:',x.error.message);
+      }
+      function startConnectionMonitoring(){if(appState.connectionReportTimer)clearInterval(appState.connectionReportTimer);recordConnectionSnapshot();appState.connectionReportTimer=setInterval(recordConnectionSnapshot,30000);}
 
       function updateConnectionStatusUI() {
         const dot = document.getElementById('liveStatusDot');
@@ -1905,6 +1946,8 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
 
   appState.inClass = true;
   appState.handRaised = false;
+  if(appState.role==='teacher')await startTrackedClassSession();else await joinTrackedAttendance();
+  startConnectionMonitoring();
 
   const lobby = document.getElementById('lobbyView');
   const room = document.getElementById('classroomView');
@@ -1944,7 +1987,8 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
 }
 async function leaveLiveClassroom() {
   if (!appState.inClass) return;
-
+  await endTrackedClassSession();
+  if(appState.connectionReportTimer){clearInterval(appState.connectionReportTimer);appState.connectionReportTimer=null;}
   appState.inClass = false;
 
   if (appState.heartbeatTimer) {
@@ -3755,7 +3799,7 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
         db.from('connection_reports').select('id,user_id,is_online,effective_type,downlink_mbps,rtt_ms,created_at').eq('class_id',classId).order('created_at',{ascending:false}).limit(60)
       ]);
       const show=(id,html)=>{const el=$(id);if(el)el.innerHTML=html;};
-      show('attendanceList',(att.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2 flex justify-between gap-2"><span>'+escapeText(x.title)+'</span><button data-attendance="'+x.id+'" class="text-[#45d6cf]">ثبت وضعیت</button></div>').join('')||'هنوز جلسه‌ای ثبت نشده.');
+      show('attendanceList',(att.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2 flex flex-wrap justify-between gap-2"><span>'+escapeText(x.title)+' <small>'+new Date(x.starts_at).toLocaleString('fa-IR')+'</small></span><div>'+(teacher?'<button data-attendance="'+x.id+'" class="text-[#45d6cf]">ثبت وضعیت</button>':'')+' <button data-attendance-export="'+x.id+'" class="text-[#9bb4ff]">گزارش CSV</button></div></div>').join('')||'هنوز جلسه‌ای ثبت نشده.');
       show('assignmentList',(assign.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><p>'+escapeText(x.instructions||'')+'</p><small>'+escapeText(x.status)+'</small>'+(teacher?'<button data-assignment-submissions="'+x.id+'" data-assignment-max="'+x.max_score+'" class="block text-[#45d6cf] mt-2">مشاهده پاسخ‌ها و نمره‌دهی</button>':'<form data-submit-assignment="'+x.id+'" class="mt-2 space-y-1"><textarea required maxlength="4000" class="w-full bg-[#121a2d] rounded p-2" placeholder="پاسخ تکلیف"></textarea><button class="text-[#45d6cf]">ارسال پاسخ</button></form>')+'</div>').join('')||'هنوز تکلیفی نیست.');
       show('quizList',(quizzes.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b><p>'+escapeText(x.instructions||'')+'</p><small>'+escapeText(x.status)+(x.time_limit_minutes?' • '+x.time_limit_minutes+' دقیقه':'')+'</small>'+(teacher?'<button data-quiz-attempts="'+x.id+'" class="block text-[#45d6cf] mt-2">پاسخ‌ها و نمره‌دهی</button>':'<button data-take-quiz="'+x.id+'" class="block text-[#45d6cf] mt-2">شرکت در آزمون</button>')+'</div>').join('')||'هنوز آزمونی ثبت نشده.');
       show('materialList',(materials.data||[]).map(x=>'<div class="rounded-lg bg-[#0b1324] p-2"><b>'+escapeText(x.title)+'</b>'+(x.file_path?'<button data-material="'+escapeText(x.file_path)+'" class="block text-[#45d6cf] mt-1">دریافت فایل</button>':'')+'</div>').join('')||'فایلی بارگذاری نشده.');
@@ -3774,7 +3818,11 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
     }
     $('toolsClassSelect')?.addEventListener('change',loadClassTools);
     $('attendanceCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();const id=toolsClassId();if(!id||!toolsIsTeacher())return toolsMsg('فقط استاد این کلاس می‌تواند جلسه بسازد.',true);const r=await toolsRun(db.from('attendance_sessions').insert({class_id:id,title:$('attendanceTitle').value.trim(),created_by:toolsUser.id}).select().single(),'جلسه حضور و غیاب ساخته شد.');if(r){$('attendanceCreateForm').reset();await loadClassTools();}});
-    $('attendanceList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-attendance]');if(!b)return;const sid=b.dataset.attendance;if(!toolsIsTeacher())return toolsMsg('ثبت حضور فقط برای استاد فعال است.',true);const {data:members,error}=await db.from('class_memberships').select('user_id').eq('class_id',toolsClassId()).eq('status','active');if(error)return toolsMsg(error.message,true);if(!members?.length)return toolsMsg('هنوز دانش‌آموزی عضو کلاس نیست.',true);const rows=[];for(const m of members){const status=prompt('وضعیت برای شناسه '+m.user_id.slice(0,8)+' (present / late / absent / excused):','present');if(!status)continue;if(!['present','late','absent','excused'].includes(status))return toolsMsg('وضعیت واردشده معتبر نیست.',true);rows.push({session_id:sid,student_id:m.user_id,attendance_status:status});}if(rows.length){const r=await toolsRun(db.from('attendance_records').upsert(rows,{onConflict:'session_id,student_id'}),'وضعیت حضور و غیاب ذخیره شد.');if(r)await loadClassTools();}});
+    $('attendanceList')?.addEventListener('click',async e=>{
+      const b=e.target.closest('[data-attendance]'),ex=e.target.closest('[data-attendance-export]');
+      if(b){const sid=b.dataset.attendance;if(!toolsIsTeacher())return toolsMsg('ثبت حضور فقط برای استاد فعال است.',true);const {data:members,error}=await db.from('class_memberships').select('user_id').eq('class_id',toolsClassId()).eq('status','active').eq('member_role','student');if(error)return toolsMsg(error.message,true);if(!members?.length)return toolsMsg('هنوز دانش‌آموزی عضو کلاس نیست.',true);const rows=[];for(const m of members){const status=prompt('وضعیت دانش‌آموز '+m.user_id.slice(0,8)+' (present / late / absent / excused):','present');if(!status)continue;if(!['present','late','absent','excused'].includes(status))return toolsMsg('وضعیت معتبر نیست.',true);rows.push({session_id:sid,student_id:m.user_id,attendance_status:status});}if(rows.length){const r=await toolsRun(db.from('attendance_records').upsert(rows,{onConflict:'session_id,student_id'}),'وضعیت ذخیره شد.');if(r)await loadClassTools();}return;}
+      if(ex){const {data,error}=await db.from('attendance_records').select('student_id,attendance_status,joined_at,left_at,duration_seconds').eq('session_id',ex.dataset.attendanceExport);if(error)return toolsMsg(error.message,true);const ids=(data||[]).map(x=>x.student_id);const {data:profiles}=ids.length?await db.from('profiles').select('id,display_name').in('id',ids):{data:[]};const names=new Map((profiles||[]).map(x=>[x.id,x.display_name]));const rows=[['نام','شناسه','وضعیت','ورود','خروج','مدت حضور (ثانیه)'],...(data||[]).map(x=>[names.get(x.student_id)||'',x.student_id,x.attendance_status,x.joined_at||'',x.left_at||'',x.duration_seconds??''])];const csv='\\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='daneshroom-attendance.csv';a.click();URL.revokeObjectURL(url);}
+    });
     $('assignmentCreateForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!toolsIsTeacher())return toolsMsg('فقط استاد می‌تواند تکلیف منتشر کند.',true);const due=$('assignmentDue').value;const r=await toolsRun(db.from('assignments').insert({class_id:toolsClassId(),title:$('assignmentTitle').value.trim(),instructions:$('assignmentInstructions').value.trim(),due_at:due?new Date(due).toISOString():null,created_by:toolsUser.id,status:'published'}),'تکلیف منتشر شد.');if(r){$('assignmentCreateForm').reset();await loadClassTools();}});
     $('assignmentList')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-submit-assignment]');if(!form)return;e.preventDefault();const textValue=form.querySelector('textarea').value.trim();const r=await toolsRun(db.from('assignment_submissions').insert({assignment_id:form.dataset.submitAssignment,student_id:toolsUser.id,submission_text:textValue}),'پاسخ تکلیف ارسال شد.');if(r)form.reset();});
     $('assignmentList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-assignment-submissions]');if(!b)return;if(!toolsIsTeacher())return;const {data,error}=await db.from('assignment_submissions').select('id,student_id,submission_text,submitted_at').eq('assignment_id',b.dataset.assignmentSubmissions).order('submitted_at');if(error)return toolsMsg(error.message,true);if(!data?.length)return toolsMsg('هنوز پاسخی برای این تکلیف ارسال نشده.');for(const sub of data){const raw=prompt('پاسخ دانش‌آموز '+sub.student_id.slice(0,8)+':\\n'+sub.submission_text+'\\n\\nنمره از '+b.dataset.assignmentMax+' را وارد کن:');if(raw===null)continue;const score=Number(raw);if(!Number.isFinite(score)||score<0||score>Number(b.dataset.assignmentMax))return toolsMsg('نمره معتبر نیست.',true);const upd=await db.from('assignment_submissions').update({status:'returned'}).eq('id',sub.id);if(upd.error)return toolsMsg(upd.error.message,true);const ins=await db.from('grades').insert({class_id:toolsClassId(),student_id:sub.student_id,title:'تکلیف',source_type:'assignment',source_id:b.dataset.assignmentSubmissions,score,max_score:Number(b.dataset.assignmentMax),graded_by:toolsUser.id});if(ins.error)return toolsMsg(ins.error.message,true);}toolsMsg('نمره‌ها ثبت شدند.');}); 
