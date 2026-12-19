@@ -3986,7 +3986,16 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
       button.disabled = true;
       status('در حال ورود دانش‌آموز…');
       try {
-        let session = (await db.auth.getSession()).data?.session || null;
+        const sessionResult = await db.auth.getSession();
+        let session = sessionResult.data?.session || null;
+        // A stale anonymous refresh token must not be reused; validate it and clear only the local session if invalid.
+        if (session?.user?.is_anonymous) {
+          const validation = await db.auth.getUser();
+          if (validation.error || !validation.data?.user) {
+            await db.auth.signOut({ scope: 'local' }).catch(() => {});
+            session = null;
+          }
+        }
         if (session?.user && !session.user.is_anonymous && session.user.app_metadata?.account_type !== 'teacher') {
           throw new Error('نوع حساب فعلی قابل استفاده برای دانش‌آموز نیست؛ ابتدا خارج شو.');
         }
@@ -4033,6 +4042,8 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
       if (error || !data?.session) {
         throw new Error(error?.message || data?.error || 'اطلاعات ورود استاد تأیید نشد.');
       }
+      // Replace any stale local session before applying the freshly issued teacher session.
+      await db.auth.signOut({ scope: 'local' }).catch(() => {});
       const { error: sessionError } = await db.auth.setSession(data.session);
       if (sessionError) {
         message.textContent = 'نشست استاد ساخته شد اما ورود کامل نشد. دوباره تلاش کن.';
