@@ -2101,9 +2101,11 @@ async function leaveLiveClassroom() {
       // =========================================================
       function switchStageTab(tab, syncWithStudents = true) {
         if (tab !== 'whiteboard' && tab !== 'slide') return;
+        const previousTab = appState.stageTab;
         appState.stageTab = tab;
-        // فقط تغییر تب استاد برای همه دانش‌آموزان کلاس ارسال می‌شود.
-        if (syncWithStudents && appState.inClass && appState.role === 'teacher') {
+        // فقط تغییر واقعی تب استاد برای همه دانش‌آموزان ارسال می‌شود؛
+        // بازکردن دوباره تخته‌ای که از قبل فعال است نباید پیام Realtime بفرستد.
+        if (syncWithStudents && previousTab !== tab && appState.inClass && appState.role === 'teacher') {
           broadcastEvent({ type: 'stage-tab', tab });
         }
         const wbBtn = document.getElementById('stageTabBoardBtn');
