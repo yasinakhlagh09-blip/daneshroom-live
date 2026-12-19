@@ -860,7 +860,7 @@
             <div class="text-left shrink-0">
               <div class="text-[11px] text-[#9ba9c3] mb-1">کد کوتاه</div>
               <div id="lobbyShortCodeBadge" dir="ltr" class="font-mono text-sm font-black px-3 py-1.5 rounded-xl bg-[#0b1324] border border-[#344563] text-[#45d6cf]">
-                3dvvq
+                63675c1a
               </div>
             </div>
           </div>
@@ -986,7 +986,7 @@
           </div>
           <div class="flex items-center gap-2 text-[11px] text-[#9ba9c3]">
             <span>کد:</span>
-            <span id="roomHeaderCode" dir="ltr" class="font-mono font-bold text-[#45d6cf]">3dvvq</span>
+            <span id="roomHeaderCode" dir="ltr" class="font-mono font-bold text-[#45d6cf]">63675c1a</span>
             <span>•</span>
             <span id="roomUserRoleBadge" class="text-[#c7d3ec] font-bold">مهمان</span>
             <span class="hidden md:inline">•</span>
@@ -1240,19 +1240,19 @@
       // ۱. وضعیت مرکزی برنامه و کلاس‌های پیش‌فرض
       // =========================================================
       const DEFAULT_CLASSES = {
-        '3dvvq': {
-          code: '3dvvq',
-          title: 'دهم ریاضی ۱',
+        '63675c1a': {
+          code: '63675c1a',
+          title: 'آموزشی',
           isLive: true
         },
-        'ph11b': {
-          code: 'ph11b',
-          title: 'فیزیک یازدهم تجربی',
+        '5958541a': {
+          code: '5958541a',
+          title: 'ریاضی',
           isLive: true
         },
-        'ch12c': {
-          code: 'ch12c',
-          title: 'شیمی دوازدهم کنکور',
+        'b483e9aa': {
+          code: 'b483e9aa',
+          title: 'آموزشی',
           isLive: true
         }
       };
@@ -1272,7 +1272,7 @@
 
       const appState = {
         classes: JSON.parse(JSON.stringify(DEFAULT_CLASSES)),
-        currentCode: '3dvvq',
+        currentCode: '63675c1a',
         userId: 'u_' + Math.random().toString(36).slice(2, 10),
         userName: '',
         role: 'guest', // 'guest' | 'teacher'
@@ -1375,7 +1375,7 @@
       }
 
       function getShortLinkUrl(code) {
-        const cleanCode = (code || '3dvvq').toLowerCase();
+        const cleanCode = (code || '63675c1a').toLowerCase();
         const base = `${window.location.origin}${window.location.pathname}`;
         return `${base}#/${cleanCode}`;
       }
@@ -1421,14 +1421,15 @@
         const txt = document.getElementById('liveStatusText');
         const rDot = document.getElementById('roomLiveDot');
         const rTxt = document.getElementById('roomLiveText');
-
-        const connected = Boolean(appState.realtimeChannel);
-        const label = connected ? 'متصل به کلاس (Supabase Realtime)' : 'برای ورود زنده، وارد حساب آموزشی شو';
-
+        const channelState = appState.realtimeChannel?.state;
+        const connected = navigator.onLine !== false && Boolean(appState.realtimeChannel) && channelState === 'joined';
+        const label = connected
+          ? 'متصل به کلاس (Supabase Realtime)'
+          : (appState.inClass ? 'اتصال زنده قطع شده؛ در حال تلاش برای اتصال مجدد…' : 'برای ورود زنده، وارد حساب آموزشی شو');
         if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-[#64748b]'}`;
         if (txt) txt.textContent = label;
         if (rDot) rDot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-[#64748b]'}`;
-        if (rTxt) rTxt.textContent = connected ? 'متصل به شبکه زنده' : 'ورود لازم است';
+        if (rTxt) rTxt.textContent = connected ? 'متصل به شبکه زنده' : (appState.inClass ? 'در حال اتصال مجدد' : 'ورود لازم است');
       }
 
       // =========================================================
@@ -1439,11 +1440,11 @@
         if (/^[a-z0-9]{5,8}$/.test(h)) {
           return h;
         }
-        return '3dvvq';
+        return '63675c1a';
       }
 
       function setHashCode(code) {
-        const clean = String(code || '3dvvq').toLowerCase().slice(0, 8);
+        const clean = String(code || '63675c1a').toLowerCase().slice(0, 8);
         appState.currentCode = clean;
         if (!appState.classes[clean]) {
           appState.classes[clean] = {
@@ -1461,7 +1462,7 @@
       }
 
       function renderLobbyUI() {
-        const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
+        const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['63675c1a'];
         const titleEl = document.getElementById('lobbyClassTitle');
         const codeBadge = document.getElementById('lobbyShortCodeBadge');
         const linkInput = document.getElementById('shortLinkDisplayInput');
@@ -1500,7 +1501,7 @@
         }
       }
 function renderClassroomHeaderUI() {
-  const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['3dvvq'];
+  const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['63675c1a'];
 
   const titleEl = document.getElementById('classroomClassTitle');
   const codeEl = document.getElementById('classroomClassCode');
@@ -1891,7 +1892,10 @@ async function joinServerRoom() {
       reject(new Error('اتصال زنده کلاس در زمان مقرر برقرار نشد.'));
     }, 15000);
     channel.subscribe(async (status, err) => {
-      if (status === 'SUBSCRIBED' && !settled) {
+      if (status === 'SUBSCRIBED') {
+        appState.realtimeStatus = 'connected';
+        updateConnectionStatusUI();
+        if (settled) return; // Supabase reconnected an already established channel.
         try {
           const trackResult = await channel.track({
             userId: user.id,
@@ -1900,24 +1904,32 @@ async function joinServerRoom() {
             handRaised: appState.handRaised === true,
             lastSeen: Date.now()
           });
-          if (trackResult !== 'ok') throw new Error('ثبت وضعیت حضور ناموفق بود.');
-          settled = true;
-          clearTimeout(timeout);
+          if (trackResult !== 'ok') throw new Error('ثبت وضعیت حضور ناموفق بود: ' + String(trackResult));
           appState.realtimeChannel = channel;
           await Promise.all(['chat', 'board', 'rtc'].map(suffix => subscribeClassAuxChannel(suffix)));
+          settled = true;
+          clearTimeout(timeout);
           updateConnectionStatusUI();
           resolve({ ok: true, role: appState.role, locks: { chatLocked: appState.chatLocked, boardLocked: appState.boardLocked } });
         } catch (error) {
           settled = true;
           clearTimeout(timeout);
-          db.removeChannel(channel);
+          appState.realtimeChannel = null;
+          updateConnectionStatusUI();
+          await db.removeChannel(channel);
           reject(error);
         }
-      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status) && !settled) {
-        settled = true;
-        clearTimeout(timeout);
-        db.removeChannel(channel);
-        reject(new Error(err?.message || 'دسترسی به کانال زنده رد شد؛ ورود به حساب و عضویت در کلاس را بررسی کن.'));
+      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+        appState.realtimeStatus = status.toLowerCase();
+        updateConnectionStatusUI();
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          db.removeChannel(channel);
+          reject(new Error(err?.message || 'اتصال کانال زنده برقرار نشد (' + status + '). ورود و عضویت در کلاس را بررسی کن.'));
+        } else {
+          console.warn('Realtime main channel state:', status, err?.message || '');
+        }
       }
     });
   });
@@ -3650,7 +3662,7 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             showToast('اسلاید با موفقیت ذخیره و برای اعضای کلاس ارسال شد.', 'success');
           } catch (error) {
             console.error('Shared slide upload failed at ' + uploadStage + ':', error);
-            const details = [error.message, error.code, error.details, error.hint].filter(Boolean).join(' • ');
+            const details = [error.message, error.statusCode, error.status, error.code, error.details, error.hint].filter(Boolean).join(' • ');
             showToast('خطا در ' + uploadStage + ': ' + (details || 'خطای نامشخص'), 'error');
             // Keep the stored file/row when saving succeeded; a temporary display failure must not delete class content.
             if (!slideRecordSaved) {
