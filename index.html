@@ -2497,17 +2497,37 @@ async function leaveLiveClassroom() {
           .eq('class_id', appState.currentClassId)
           .order('updated_at', { ascending: true });
         if (error) throw error;
+
+        const loadedSlides = [];
+        let activeFromDatabase = '';
         for (const row of (data || [])) {
-          const { data: signed, error: signedError } = await db.storage
-            .from('class-files').createSignedUrl(row.storage_path, 3600);
-          if (signedError) throw signedError;
-          const slide = { id: row.slide_id, title: row.title, url: signed.signedUrl, storagePath: row.storage_path };
-          const index = appState.slides.findIndex(item => item.id === row.slide_id);
-          if (index >= 0) appState.slides[index] = slide;
-          else appState.slides.push(slide);
-          if (row.is_active) appState.activeSlideId = row.slide_id;
+          try {
+            const { data: signed, error: signedError } = await db.storage
+              .from('class-files').createSignedUrl(row.storage_path, 3600);
+            if (signedError) throw signedError;
+            loadedSlides.push({
+              id: row.slide_id,
+              title: row.title,
+              url: signed.signedUrl,
+              storagePath: row.storage_path
+            });
+            if (row.is_active) activeFromDatabase = row.slide_id;
+          } catch (slideError) {
+            // A broken/old file must not interrupt the live classroom or hide other slides.
+            console.warn('Skipping unavailable class slide:', row.slide_id, row.storage_path, slideError?.message || slideError);
+          }
         }
-        if (preferredSlideId) appState.activeSlideId = preferredSlideId;
+
+        appState.slides = loadedSlides;
+        const preferredExists = preferredSlideId && loadedSlides.some(item => item.id === preferredSlideId);
+        if (preferredSlideId && !preferredExists) {
+          throw new Error('فایل بارگذاری شد اما لینک نمایش آن ساخته نشد؛ دوباره فایل را بارگذاری کن.');
+        }
+        appState.activeSlideId = preferredExists
+          ? preferredSlideId
+          : (loadedSlides.some(item => item.id === activeFromDatabase)
+              ? activeFromDatabase
+              : (loadedSlides[0]?.id || ''));
         renderSlideView();
       }
 
@@ -3590,12 +3610,13 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             return;
           }
           const slideId = 'custom_' + (window.crypto?.randomUUID?.() || (Date.now() + '_' + Math.random().toString(36).slice(2)));
-          const safeName = file.name.replace(/[^\\w.\\-]/g, '_').slice(-100) || 'slide-image';
+          const safeName = file.name.replace(/[^\w.-]/g, '_').slice(-100) || 'slide-image';
           const path = appState.currentClassId + '/slides/' + Date.now() + '-' + safeName;
           const uploadLabel = input.closest('label');
           if (uploadLabel) uploadLabel.classList.add('opacity-60', 'pointer-events-none');
           input.disabled = true;
           let uploadStage = 'ذخیره فایل در فضای کلاس';
+          let slideRecordSaved = false;
           try {
             const { error: uploadError } = await db.storage.from('class-files')
               .upload(path, file, { upsert: false, contentType: isPdf ? 'application/pdf' : file.type, cacheControl: '3600' });
@@ -3612,6 +3633,7 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
               updated_at: new Date().toISOString()
             }, { onConflict: 'class_id,slide_id' });
             if (saveError) throw saveError;
+            slideRecordSaved = true;
 
             if (appState.role === 'teacher') {
               uploadStage = 'فعال‌سازی اسلاید جدید';
@@ -3630,7 +3652,10 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             console.error('Shared slide upload failed at ' + uploadStage + ':', error);
             const details = [error.message, error.code, error.details, error.hint].filter(Boolean).join(' • ');
             showToast('خطا در ' + uploadStage + ': ' + (details || 'خطای نامشخص'), 'error');
-            try { await db.storage.from('class-files').remove([path]); } catch (_) {}
+            // Keep the stored file/row when saving succeeded; a temporary display failure must not delete class content.
+            if (!slideRecordSaved) {
+              try { await db.storage.from('class-files').remove([path]); } catch (_) {}
+            }
           } finally {
             input.value = '';
             input.disabled = false;
