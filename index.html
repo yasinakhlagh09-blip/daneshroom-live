@@ -1421,8 +1421,8 @@
         const txt = document.getElementById('liveStatusText');
         const rDot = document.getElementById('roomLiveDot');
         const rTxt = document.getElementById('roomLiveText');
-        const channelState = appState.realtimeChannel?.state;
-        const connected = navigator.onLine !== false && Boolean(appState.realtimeChannel) && channelState === 'joined';
+        const channelStates = [appState.realtimeChannel?.state, appState.chatRealtimeChannel?.state, appState.boardRealtimeChannel?.state, appState.rtcRealtimeChannel?.state];
+        const connected = navigator.onLine !== false && channelStates.every(state => state === 'joined');
         const label = connected
           ? 'متصل به کلاس (Supabase Realtime)'
           : (appState.inClass ? 'اتصال زنده قطع شده؛ در حال تلاش برای اتصال مجدد…' : 'برای ورود زنده، وارد حساب آموزشی شو');
@@ -1512,56 +1512,80 @@ function renderClassroomHeaderUI() {
       // =========================================================
       // ۴. همگام‌سازی زنده (BroadcastChannel + MQTT با محافظت کامل)
       // =========================================================
-      function broadcastEvent(payload) {
-  if (!payload || typeof payload !== 'object') return;
+      async function broadcastEvent(payload) {
+  if (!payload || typeof payload !== 'object') return false;
   const teacherOnlyEvents = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission', 'slide-select', 'slide-custom'];
   if (appState.role !== 'teacher' && teacherOnlyEvents.includes(payload.type)) {
     showToast('این عملیات فقط در اختیار استاد است.', 'warn');
-    return;
+    return false;
   }
-  if (appState.role !== 'teacher' && ['board-undo', 'board-clear'].includes(payload.type)) return;
+  if (appState.role !== 'teacher' && ['board-undo', 'board-clear'].includes(payload.type)) return false;
   if (appState.role !== 'teacher' && ['board-stroke', 'board-laser'].includes(payload.type) && !canDrawOnBoard()) {
     showToast('برای استفاده از تخته باید از استاد اجازه بگیرید.', 'warn');
-    return;
+    return false;
   }
-  if (appState.role !== 'teacher' && payload.type === 'slide-select') return;
-  const envelope = {
-    ...payload,
-    roomCode: appState.currentCode,
-    senderId: appState.userId,
-    ts: Date.now()
-  };
+  if (appState.role !== 'teacher' && payload.type === 'slide-select') return false;
 
+  const envelope = { ...payload, roomCode: appState.currentCode, senderId: appState.userId, ts: Date.now() };
   let channel = appState.realtimeChannel;
   if (payload.type === 'chat') channel = appState.chatRealtimeChannel;
   if (['board-stroke', 'board-undo', 'board-clear', 'board-laser', 'student-slide-custom'].includes(payload.type)) channel = appState.boardRealtimeChannel;
-  const db = window.daneshroomDb;
-  if (channel && db) {
-    const teacherOnly = ['chat-lock', 'board-lock', 'slide-lock', 'slide-delete', 'class-meta', 'teacher-mute-user', 'teacher-lower-hand', 'stage-tab', 'teacher-set-permission', 'slide-select', 'slide-custom'];
-    const eventName = teacherOnly.includes(payload.type) ? 'teacher-control' : 'room:event';
-    (async () => {
-      if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
-        const patch = {
-          class_id: appState.currentClassId,
-          chat_locked: payload.type === 'chat-lock' ? Boolean(payload.locked) : Boolean(appState.chatLocked),
-          board_locked: payload.type === 'board-lock' ? Boolean(payload.locked) : Boolean(appState.boardLocked),
-          updated_by: appState.authUserId,
-          updated_at: new Date().toISOString()
-        };
-        const { error } = await db.from('live_room_states').upsert(patch, { onConflict: 'class_id' });
-        if (error) throw error;
-      }
-      const result = await channel.send({ type: 'broadcast', event: eventName, payload: envelope });
-      if (result !== 'ok') throw new Error('ارسال رویداد به سرویس زنده ناموفق بود.');
-    })().catch(error => {
-      console.error('Realtime send error:', { message: error?.message, code: error?.code, status: error?.status, details: error?.details, channelTopic: channel?.topic, channelState: channel?.state, payloadType: payload.type });
-      showToast('ارسال به سرویس زنده ناموفق بود: ' + (error?.message || error?.code || error?.status || 'خطای نامشخص'), 'error');
-    });
-  }
 
   try {
     if (appState.channel) appState.channel.postMessage(envelope);
-  } catch (e) {}
+  } catch (localError) {
+    console.warn('Local broadcast unavailable:', localError);
+  }
+
+  const db = window.daneshroomDb;
+  if (!db) {
+    showToast('اتصال پایگاه داده آماده نیست؛ دوباره وارد کلاس شوید.', 'error');
+    return false;
+  }
+  if (!channel || channel.state !== 'joined') {
+    console.error('Realtime channel is not joined:', {
+      payloadType: payload.type,
+      channelTopic: channel?.topic || null,
+      channelState: channel?.state || 'missing',
+      mainState: appState.realtimeChannel?.state || 'missing'
+    });
+    updateConnectionStatusUI();
+    showToast('کانال زنده این بخش وصل نیست. از کلاس خارج شوید و دوباره وارد شوید.', 'error');
+    return false;
+  }
+
+  try {
+    if (payload.type === 'chat-lock' || payload.type === 'board-lock') {
+      const patch = {
+        class_id: appState.currentClassId,
+        chat_locked: payload.type === 'chat-lock' ? Boolean(payload.locked) : Boolean(appState.chatLocked),
+        board_locked: payload.type === 'board-lock' ? Boolean(payload.locked) : Boolean(appState.boardLocked),
+        updated_by: appState.authUserId,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await db.from('live_room_states').upsert(patch, { onConflict: 'class_id' });
+      if (error) throw error;
+    }
+    const result = await channel.send({
+      type: 'broadcast',
+      event: teacherOnlyEvents.includes(payload.type) ? 'teacher-control' : 'room:event',
+      payload: envelope
+    });
+    if (result !== 'ok') throw new Error('Realtime پاسخ موفق نداد: ' + String(result));
+    return true;
+  } catch (error) {
+    console.error('Realtime send error:', {
+      message: error?.message,
+      code: error?.code,
+      status: error?.status,
+      details: error?.details,
+      channelTopic: channel?.topic,
+      channelState: channel?.state,
+      payloadType: payload.type
+    });
+    showToast('ارسال به سرویس زنده ناموفق بود: ' + (error?.message || error?.code || error?.status || 'خطای نامشخص'), 'error');
+    return false;
+  }
 }
 
 function handleIncomingEvent(msg) {
@@ -1917,6 +1941,13 @@ async function joinServerRoom() {
           appState.realtimeChannel = null;
           updateConnectionStatusUI();
           await db.removeChannel(channel);
+          for (const suffix of ['chat', 'board', 'rtc']) {
+            const property = suffix + 'RealtimeChannel';
+            if (appState[property]) {
+              try { await db.removeChannel(appState[property]); } catch (cleanupError) { console.warn('Auxiliary channel cleanup failed:', suffix, cleanupError?.message || cleanupError); }
+              appState[property] = null;
+            }
+          }
           reject(error);
         }
       } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
@@ -3326,9 +3357,11 @@ async function leaveLiveClassroom() {
                 updated_at: new Date().toISOString()
               }, { onConflict: 'class_id' });
               if (error) throw error;
-              broadcastEvent({ type: 'teacher-set-permission', targetUserId: uid, permission, enabled });
+              const delivered = await broadcastEvent({ type: 'teacher-set-permission', targetUserId: uid, permission, enabled });
               renderParticipantsUI();
-              showToast(`دسترسی ${permission === 'board' ? 'تخته' : permission === 'media' ? 'صدا و تصویر' : permission === 'slides' ? 'بارگذاری اسلاید' : 'اشتراک صفحه'} ${enabled ? 'اعطا شد' : 'لغو شد'}.`, 'success');
+              if (delivered) {
+                showToast(`دسترسی ${permission === 'board' ? 'تخته' : permission === 'media' ? 'صدا و تصویر' : permission === 'slides' ? 'بارگذاری اسلاید' : 'اشتراک صفحه'} ${enabled ? 'اعطا شد' : 'لغو شد'}.`, 'success');
+              }
             } catch (error) {
               appState.studentGrants[uid] = previous;
               renderParticipantsUI();
