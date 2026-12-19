@@ -1878,7 +1878,14 @@ async function joinServerRoom() {
   updateChatLockUI();
   updateBoardLockUI();
 
-  await db.realtime.setAuth();
+  // Explicitly bind Realtime to the current authenticated session JWT.
+  // This avoids opening private channels with an absent or stale Realtime token.
+  const { data: sessionData, error: sessionError } = await db.auth.getSession();
+  const liveSession = sessionData?.session;
+  if (sessionError || !liveSession?.access_token || liveSession.user?.id !== user.id) {
+    throw new Error('نشست ورود برای اتصال زنده معتبر نیست؛ یک‌بار خارج شو و دوباره وارد حساب شو.');
+  }
+  await db.realtime.setAuth(liveSession.access_token);
   const channel = db.channel('class:' + code, {
     config: {
       private: true,
