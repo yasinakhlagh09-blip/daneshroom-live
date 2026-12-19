@@ -1566,17 +1566,16 @@ function renderClassroomHeaderUI() {
       const { error } = await db.from('live_room_states').upsert(patch, { onConflict: 'class_id' });
       if (error) throw error;
     }
-    const result = await channel.send({
-      type: 'broadcast',
-      event: teacherOnlyEvents.includes(payload.type) ? 'teacher-control' : 'room:event',
-      payload: envelope
+    const eventName = teacherOnlyEvents.includes(payload.type) ? 'teacher-control' : 'room:event';
+    // Send through a validated database function. This avoids client-side Realtime
+    // INSERT authorization failures while keeping membership and per-event checks
+    // enforced on the server before it publishes to the same private topic.
+    const { error: sendError } = await db.rpc('broadcast_class_event', {
+      p_code: appState.currentCode,
+      p_event: eventName,
+      p_payload: envelope
     });
-    // Supabase Realtime may expose the acknowledgement as a string or status object.
-    const sendStatus = typeof result === 'string' ? result : result?.status;
-    if (sendStatus !== 'ok') {
-      const resultDetails = result === undefined ? 'undefined' : JSON.stringify(result);
-      throw new Error('Realtime پاسخ موفق نداد؛ وضعیت=' + String(sendStatus ?? 'نامشخص') + '؛ پاسخ=' + resultDetails);
-    }
+    if (sendError) throw sendError;
     return true;
   } catch (error) {
     console.error('Realtime send error:', {
@@ -1863,6 +1862,8 @@ async function joinServerRoom() {
   appState.studentPermissions = { board: false, media: false, share: false, slides: false };
   appState.studentGrants = {};
   appState.authUserId = user.id;
+  // Use the authenticated Supabase identity consistently in messages and presence.
+  appState.userId = user.id;
   appState.currentClassId = cls.id;
   appState.currentCode = String(cls.join_code).toLowerCase();
 
