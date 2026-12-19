@@ -1024,6 +1024,36 @@
       #classroomView aside { border-radius: 14px !important; }
     }
 
+  
+    /* DaneshRoom live classroom layout — Aurora Indigo */
+    :root{--dr-bg:#0b1020;--dr-surface:#151d33;--dr-border:#344363;--dr-accent:#8b7cff;--dr-accent-2:#42d9c5;--dr-fg:#f3f5ff}
+    #classroomView{background:radial-gradient(ellipse at 18% 0%,rgba(139,124,255,.13),transparent 34%),linear-gradient(145deg,#0b1020,#111a2e 65%,#0d1628)!important;color:var(--dr-fg)}
+    #classroomView>header{min-height:66px;background:rgba(21,29,51,.97)!important;border-bottom:1px solid var(--dr-border)!important;box-shadow:0 8px 26px #0003}
+    #classroomView>section{flex-direction:row-reverse;gap:10px;padding:10px;background:transparent}
+    #classroomView>section>div:first-child{min-width:0;background:transparent!important;border:1px solid var(--dr-border);border-radius:18px;overflow:hidden;box-shadow:0 16px 42px #0003}
+    #classroomView>section>div:first-child>div:first-child{background:var(--dr-surface)!important;border-color:var(--dr-border)!important;padding:10px 14px}
+    #classroomView aside{width:310px!important;min-width:290px!important;max-width:340px;height:auto!important;min-height:0;max-height:none;flex:0 0 310px;border:1px solid var(--dr-border)!important;border-radius:18px;background:rgba(21,29,51,.98)!important;overflow:hidden;box-shadow:0 16px 42px #0003}
+    #classroomView aside>div:first-child{display:none!important}
+    #sidebarUsersPanel{display:flex!important;order:1;flex:0 0 36%;min-height:145px;max-height:38%;padding:12px!important;overflow-y:auto;background:#111a2e!important;border-bottom:1px solid var(--dr-border)}
+    #sidebarChatPanel{display:flex!important;order:2;flex:1 1 0%;min-height:0;background:#151d33!important}
+    #sidebarChatPanel>div:first-child{background:#1b2742!important;border-color:var(--dr-border)!important}
+    #chatMessagesContainer{min-height:0;background:radial-gradient(circle at 100% 0%,rgba(139,124,255,.08),transparent 40%),#151d33!important}
+    #chatSendForm{background:#10192c!important;border-color:var(--dr-border)!important}
+    #chatMessageInput{color:#f3f5ff!important;background:#1b2945!important;border-color:#3a4b70!important}
+    #chatSendBtn,#raiseHandBottomBtn,#startScreenShareBtn{background:linear-gradient(135deg,#7668ec,#42cdbf)!important;color:#071326!important;border:0!important;box-shadow:0 6px 18px #7668ec33}
+    #whiteboardPanel{border:0!important;border-radius:0 0 16px 16px!important;background:#0b1020!important}
+    #whiteboardPanel>div:first-child,#boardToolsPanel:not(.hidden){background:#17213a!important;border-color:var(--dr-border)!important}
+    #toggleBoardToolsBtn,#boardToolsPanel button:not(#toggleBoardFullscreenBtn),#mobileToolsBtn{color:#e8ebff!important;background:#222f50!important;border-color:#46577d!important}
+    #boardToolsPanel .wb-tool-btn[aria-pressed=true]{background:#796bea!important;border-color:#a59aff!important;color:#fff!important}
+    #whiteboardCanvasWrap,#whiteboardCanvas{background:#0b1020!important}
+    #whiteboardCanvasWrap>div:first-child{background-color:#0b1020!important;background-image:radial-gradient(rgba(139,124,255,.18) 1px,transparent 1px)!important;background-size:24px 24px!important}
+    #slideSharePanel>div:first-child{background:#151d33!important;border-color:var(--dr-border)!important}
+    #slideSharePanel>div:first-child>div:first-child{background:#1c2945!important}
+    #localMediaCard,#remoteMediaGrid{border:1px solid #59658c!important;box-shadow:0 14px 36px #0006}
+    #roomHeaderCode{color:#54e3cf!important}
+    @media(max-width:900px){#classroomView>section{flex-direction:column;gap:8px;padding:7px}#classroomView>section>div:first-child{flex:1 1 58%;min-height:260px}#classroomView aside{width:100%!important;min-width:0!important;max-width:none;flex:0 0 40%;min-height:190px;max-height:42%}#sidebarUsersPanel{flex:0 0 32%;min-height:70px;max-height:34%}#sidebarChatPanel{flex:1 1 0%}}
+    @media(max-width:520px){#classroomView>header{min-height:58px}#classroomView>section{padding:4px}#classroomView aside{flex-basis:43%}#sidebarUsersPanel{flex-basis:30%}}
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
@@ -2534,8 +2564,9 @@ async function leaveLiveClassroom() {
         const chatPanel = document.getElementById('sidebarChatPanel');
         const usersPanel = document.getElementById('sidebarUsersPanel');
 
-        chatPanel.classList.toggle('hidden', tab !== 'chat');
-        usersPanel.classList.toggle('hidden', tab !== 'users');
+        // Keep roster and chat visible together in the live classroom.
+        chatPanel.classList.remove('hidden');
+        usersPanel.classList.remove('hidden');
 
         chatBtn.className = tab === 'chat'
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
