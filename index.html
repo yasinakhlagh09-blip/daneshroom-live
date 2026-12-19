@@ -636,6 +636,56 @@
       flex: 0 0 auto;
     }
 
+
+    /* Independent, bounded scrolling for chat and participant lists. */
+    #classroomView aside {
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+    #sidebarChatPanel,
+    #sidebarUsersPanel {
+      min-height: 0 !important;
+      height: 0;
+      flex: 1 1 0% !important;
+      overflow: hidden !important;
+    }
+    #chatMessagesContainer {
+      min-height: 0 !important;
+      height: 0;
+      flex: 1 1 0% !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    #sidebarUsersPanel {
+      display: flex;
+      flex-direction: column;
+    }
+    #participantsListContainer {
+      min-height: 0 !important;
+      height: 0;
+      flex: 1 1 0% !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding: 2px 3px 8px;
+    }
+    @media (min-width: 1024px) {
+      #classroomView aside {
+        height: 100% !important;
+        max-height: 100% !important;
+      }
+    }
+    @media (max-width: 1023px) {
+      #classroomView aside {
+        height: 42vh !important;
+        max-height: 48vh !important;
+      }
+    }
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
@@ -3691,15 +3741,15 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             if (uploadError) throw uploadError;
 
             uploadStage = 'ثبت اسلاید در فهرست کلاس';
-            const { error: saveError } = await db.from('class_slides').upsert({
+            const { error: saveError } = await db.from('class_slides').insert({
               class_id: appState.currentClassId,
               slide_id: slideId,
               title: file.name,
               storage_path: path,
-              is_active: true,
+              is_active: appState.role === 'teacher',
               uploaded_by: appState.authUserId,
               updated_at: new Date().toISOString()
-            }, { onConflict: 'class_id,slide_id' });
+            });
             if (saveError) throw saveError;
             slideRecordSaved = true;
 
