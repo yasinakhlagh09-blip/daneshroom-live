@@ -799,6 +799,231 @@
       }
     }
 
+
+    /* =========================================================
+       DaneshRoom classroom redesign — Graphite / Jade / Sand
+       الهام از چیدمان کلاس مرجع: تخته بزرگ، حاضرین و گفت‌وگو در ستون راست
+       ========================================================= */
+    :root {
+      --dr-bg: #10191d;
+      --dr-panel: #19262b;
+      --dr-panel-raised: #22343a;
+      --dr-line: #354b50;
+      --dr-accent: #38cdb5;
+      --dr-accent-strong: #159d8b;
+      --dr-warm: #e6ad68;
+      --dr-text: #f1f6f4;
+      --dr-muted: #a9bbb8;
+    }
+    #classroomView {
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(56,205,181,.10), transparent 34%),
+        linear-gradient(145deg,#10191d,#142126 60%,#111b20) !important;
+      color: var(--dr-text);
+    }
+    #classroomView > header {
+      min-height: 68px;
+      height: auto;
+      padding: 10px 20px;
+      background: rgba(25,38,43,.97) !important;
+      border-bottom: 1px solid rgba(105,153,148,.22) !important;
+      box-shadow: 0 8px 26px rgba(0,0,0,.22);
+    }
+    #classroomView > header h1 { letter-spacing: -.25px; }
+    #classroomView > header .rounded-xl.bg-gradient-to-br {
+      background: linear-gradient(135deg,#38cdb5,#e6ad68) !important;
+      color: #102124 !important;
+      box-shadow: 0 5px 18px rgba(56,205,181,.18);
+    }
+    #classroomView > section.flex-1 {
+      gap: 12px !important;
+      padding: 12px !important;
+    }
+    #classroomView > section.flex-1 > div:first-child {
+      background: #152126 !important;
+      border: 1px solid rgba(105,153,148,.2);
+      border-radius: 18px !important;
+      box-shadow: 0 14px 36px rgba(0,0,0,.18);
+    }
+    #classroomView > section.flex-1 > div:first-child > div:first-child {
+      background: #1b2a2f !important;
+      border-bottom: 1px solid var(--dr-line) !important;
+      padding: 10px 12px;
+    }
+    #mobileToolsBtn, #toggleBoardToolsBtn {
+      color: #eaf5f2 !important;
+      background: #263a3f !important;
+      border-color: #466166 !important;
+    }
+    #leaveClassroomBtn {
+      background: rgba(220,91,98,.13) !important;
+      border-color: rgba(220,91,98,.35) !important;
+      color: #ff9a9d !important;
+    }
+    #stageTabBoardBtn, #sidebarTabChatBtn, #sidebarTabUsersBtn {
+      background: #263a3f !important;
+      color: #dcebe7 !important;
+      border: 1px solid #40585c !important;
+    }
+    #stageTabBoardBtn[aria-pressed="true"], #sidebarTabChatBtn[aria-pressed="true"],
+    #sidebarTabUsersBtn[aria-pressed="true"] {
+      background: linear-gradient(135deg,#159d8b,#38cdb5) !important;
+      border-color: #38cdb5 !important;
+      color: #092522 !important;
+      box-shadow: 0 5px 16px rgba(56,205,181,.16) !important;
+    }
+    #whiteboardPanel:not(.hidden) {
+      background: #080d10 !important;
+      border: 1px solid #354b50 !important;
+      border-radius: 14px !important;
+      overflow: hidden !important;
+    }
+    #whiteboardPanel > div:first-child,
+    #boardToolsPanel:not(.hidden) {
+      background: #1b2a2f !important;
+      border-color: #354b50 !important;
+    }
+    #boardToolsPanel .wb-tool-btn,
+    #boardToolsPanel button:not(#toggleBoardFullscreenBtn) {
+      background: #263a3f !important;
+      color: #e7f2ef !important;
+      border-color: #466166 !important;
+    }
+    #boardToolsPanel .wb-tool-btn[aria-pressed="true"] {
+      background: #159d8b !important;
+      color: #fff !important;
+      border-color: #38cdb5 !important;
+    }
+    #boardToolsPanel input[type="color"], #boardToolsPanel select {
+      background: #172328 !important;
+      color: #eff8f5 !important;
+      border-color: #466166 !important;
+    }
+    #boardToolsPanel #clearBoardBtn {
+      background: #48292b !important;
+      color: #ffb4b5 !important;
+      border-color: #80484b !important;
+    }
+    #boardToolsPanel #toggleBoardLockBtn {
+      background: #443725 !important;
+      color: #f4cb8d !important;
+      border-color: #80643a !important;
+    }
+    #boardToolsPanel #toggleBoardFullscreenBtn {
+      background: #16463f !important;
+      color: #8ce9d9 !important;
+      border-color: #287c70 !important;
+    }
+    #whiteboardCanvasWrap, #whiteboardCanvas {
+      background-color: #080d10 !important;
+    }
+    #whiteboardCanvasWrap > div:first-child {
+      background-color: #080d10 !important;
+      background-image: radial-gradient(rgba(126,164,158,.18) 1px,transparent 1px) !important;
+    }
+    #classroomView aside {
+      background: #19262b !important;
+      border: 1px solid rgba(105,153,148,.24) !important;
+      border-radius: 18px !important;
+      box-shadow: 0 14px 36px rgba(0,0,0,.2) !important;
+    }
+    #sidebarChatPanel > div:first-child {
+      background: #22343a !important;
+      border-color: #354b50 !important;
+    }
+    #chatMessagesContainer {
+      background: #19262b !important;
+    }
+    #chatSendForm {
+      background: #142126 !important;
+      border-color: #354b50 !important;
+    }
+    #chatMessageInput {
+      background: #22343a !important;
+      color: #f1f6f4 !important;
+      border-color: #466166 !important;
+    }
+    #chatSendBtn, #raiseHandBottomBtn {
+      background: linear-gradient(135deg,#159d8b,#38cdb5) !important;
+      color: #082622 !important;
+      border-color: #38cdb5 !important;
+      box-shadow: 0 5px 16px rgba(56,205,181,.15) !important;
+    }
+    #sidebarUsersPanel {
+      background: #19262b !important;
+    }
+    #participantsListContainer > * {
+      background: rgba(39,59,64,.72);
+      border: 1px solid rgba(105,153,148,.15);
+    }
+    #mobileToolsMenu {
+      background: #1b2a2f !important;
+      border-color: #466166 !important;
+    }
+    .slide-display-stage {
+      background:
+        radial-gradient(circle at 50% 45%,rgba(56,205,181,.08),transparent 58%),
+        #080d10 !important;
+    }
+    #slideSharePanel > div:first-child > div:first-child {
+      background: #22343a !important;
+    }
+    #startScreenShareBtn {
+      background: linear-gradient(135deg,#159d8b,#38cdb5) !important;
+      color: #082622 !important;
+    }
+    @media (min-width: 1024px) {
+      #classroomView aside {
+        flex: 0 0 310px !important;
+        width: 310px !important;
+        min-width: 310px !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      /* Desktop reference layout: attendees above, chat below, both visible together. */
+      #classroomView aside > div:first-child {
+        display: none !important;
+      }
+      #sidebarUsersPanel:not(.hidden) {
+        display: flex !important;
+      }
+      #sidebarChatPanel:not(.hidden) {
+        display: flex !important;
+      }
+      #sidebarUsersPanel, #sidebarChatPanel {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      #sidebarUsersPanel {
+        flex: 0 0 34% !important;
+        padding: 12px !important;
+        border-bottom: 1px solid #354b50;
+      }
+      #sidebarChatPanel {
+        flex: 1 1 66% !important;
+      }
+      #participantsListContainer {
+        height: auto !important;
+        flex: 1 1 0% !important;
+      }
+      #chatMessagesContainer {
+        height: auto !important;
+        flex: 1 1 0% !important;
+      }
+    }
+    @media (min-width: 1024px) and (max-width: 1280px) {
+      #classroomView aside {
+        flex-basis: 285px !important;
+        width: 285px !important;
+        min-width: 285px !important;
+      }
+    }
+    @media (max-width: 1023px) {
+      #classroomView > section.flex-1 { padding: 7px !important; gap: 7px !important; }
+      #classroomView aside { border-radius: 14px !important; }
+    }
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
