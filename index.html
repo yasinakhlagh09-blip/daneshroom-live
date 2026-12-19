@@ -687,7 +687,7 @@
       }
     }
 
-    /* Reference classroom layout: large board center, camera left, sidebar right. */
+    /* Stable desktop layout: keep the board visible in the free area left of the sidebar. */
     @media (min-width: 1024px) {
       #classroomView > section.flex-1 {
         display: flex !important;
@@ -695,12 +695,15 @@
         align-items: stretch !important;
         gap: 10px !important;
         padding: 10px !important;
+        min-height: 0 !important;
       }
       #classroomView > section.flex-1 > div:first-child {
-        flex: 1 1 auto !important;
+        display: flex !important;
+        flex: 1 1 0% !important;
         width: 0 !important;
         min-width: 0 !important;
         height: 100% !important;
+        min-height: 0 !important;
         overflow: hidden !important;
         border-radius: 16px !important;
       }
@@ -714,19 +717,35 @@
         border: 1px solid rgba(145,165,205,.2) !important;
         border-radius: 16px !important;
       }
-      #whiteboardPanel {
+      /* Do not override Tailwind's .hidden state when the slide tab is active. */
+      #whiteboardPanel:not(.hidden) {
         display: flex !important;
-        flex: 1 1 auto !important;
+        flex: 1 1 0% !important;
+        width: 100% !important;
         min-width: 0 !important;
         min-height: 0 !important;
-        height: 100% !important;
+        height: auto !important;
+        overflow: hidden !important;
         border-radius: 14px !important;
       }
       #whiteboardCanvasWrap {
-        flex: 1 1 auto !important;
+        display: block !important;
+        flex: 1 1 0% !important;
         min-height: 0 !important;
-        height: 0 !important;
+        height: auto !important;
         width: 100% !important;
+      }
+      #whiteboardCanvas {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+      #slideSharePanel:not(.hidden) {
+        display: flex !important;
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100% !important;
       }
       #localMediaCard {
         position: fixed !important;
