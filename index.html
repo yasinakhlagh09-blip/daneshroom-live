@@ -686,7 +686,101 @@
         max-height: 48vh !important;
       }
     }
-</style>
+
+    /* Reference classroom layout: large board center, camera left, sidebar right. */
+    @media (min-width: 1024px) {
+      #classroomView > section.flex-1 {
+        display: flex !important;
+        flex-direction: row-reverse !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 10px !important;
+      }
+      #classroomView > section.flex-1 > div:first-child {
+        flex: 1 1 auto !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        height: 100% !important;
+        overflow: hidden !important;
+        border-radius: 16px !important;
+      }
+      #classroomView aside {
+        order: -1 !important;
+        flex: 0 0 270px !important;
+        width: 270px !important;
+        min-width: 270px !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        border: 1px solid rgba(145,165,205,.2) !important;
+        border-radius: 16px !important;
+      }
+      #whiteboardPanel {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        border-radius: 14px !important;
+      }
+      #whiteboardCanvasWrap {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 0 !important;
+        width: 100% !important;
+      }
+      #localMediaCard {
+        position: fixed !important;
+        left: 18px !important;
+        right: auto !important;
+        bottom: 24% !important;
+        width: min(23vw, 350px) !important;
+        z-index: 45 !important;
+      }
+      #remoteMediaGrid {
+        left: 18px !important;
+        right: auto !important;
+        bottom: 18px !important;
+        width: min(23vw, 350px) !important;
+        max-height: 22vh !important;
+        z-index: 46 !important;
+      }
+    }
+    @media (min-width: 1024px) and (max-width: 1280px) {
+      #classroomView aside {
+        flex-basis: 245px !important;
+        width: 245px !important;
+        min-width: 245px !important;
+      }
+      #localMediaCard, #remoteMediaGrid {
+        width: 21vw !important;
+      }
+    }
+    @media (max-width: 1023px) {
+      #classroomView > section.flex-1 {
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      #classroomView > section.flex-1 > div:first-child {
+        min-height: 0 !important;
+        flex: 1 1 auto !important;
+      }
+      #whiteboardPanel {
+        min-height: 0 !important;
+        flex: 1 1 auto !important;
+      }
+      #whiteboardCanvasWrap {
+        min-height: 230px !important;
+        flex: 1 1 auto !important;
+      }
+      #localMediaCard {
+        left: 10px !important;
+        bottom: calc(42vh + 14px) !important;
+        width: min(38vw, 190px) !important;
+        z-index: 45 !important;
+      }
+    }
+
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
