@@ -3654,9 +3654,10 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
             input.value = '';
             return;
           }
-          const slideId = 'custom_' + (window.crypto?.randomUUID?.() || (Date.now() + '_' + Math.random().toString(36).slice(2)));
-          const safeName = file.name.replace(/[^\w.-]/g, '_').slice(-100) || 'slide-image';
-          const path = appState.currentClassId + '/slides/' + Date.now() + '-' + safeName;
+          const fileToken = window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2));
+          const slideId = 'custom_' + fileToken;
+          const extension = isPdf ? 'pdf' : (file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg');
+          const path = appState.currentClassId + '/slides/' + Date.now() + '-' + fileToken + '.' + extension;
           const uploadLabel = input.closest('label');
           if (uploadLabel) uploadLabel.classList.add('opacity-60', 'pointer-events-none');
           input.disabled = true;
@@ -3691,8 +3692,12 @@ document.getElementById('mobileCopyLinkBtn')?.addEventListener('click', () => {
 
             uploadStage = 'آماده‌سازی نمایش اسلاید';
             await refreshSharedSlides(slideId);
-            broadcastEvent({ type: appState.role === 'teacher' ? 'slide-custom' : 'student-slide-custom', slideId });
-            showToast('اسلاید با موفقیت ذخیره و برای اعضای کلاس ارسال شد.', 'success');
+            const liveSynced = await broadcastEvent({ type: appState.role === 'teacher' ? 'slide-custom' : 'student-slide-custom', slideId });
+            if (liveSynced) {
+              showToast('اسلاید با موفقیت ذخیره و برای اعضای کلاس ارسال شد.', 'success');
+            } else {
+              showToast('فایل در سرور ذخیره شد، اما اعلان زنده ارسال نشد؛ اتصال کلاس را بررسی کنید.', 'warn');
+            }
           } catch (error) {
             console.error('Shared slide upload failed at ' + uploadStage + ':', error);
             const details = [error.message, error.statusCode, error.status, error.code, error.details, error.hint].filter(Boolean).join(' • ');
