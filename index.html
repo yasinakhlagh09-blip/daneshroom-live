@@ -2733,22 +2733,28 @@ async function leaveLiveClassroom() {
 
       function sendRtcSignal(to, signal) {
         const channel = appState.rtcRealtimeChannel;
-        if (!channel || !appState.authUserId || !to) return Promise.resolve(false);
-        return channel.send({
-          type: 'broadcast',
-          event: 'room:event',
-          payload: {
-            type: 'rtc-signal',
-            roomCode: appState.currentCode,
-            from: appState.authUserId,
-            to,
-            signal
-          }
-        }).then(result => {
-          if (result !== 'ok') console.warn('RTC signaling was not acknowledged:', result);
-          return result === 'ok';
+        const db = window.daneshroomDb;
+        if (!channel || channel.state !== 'joined' || !db || !appState.authUserId || !to) return Promise.resolve(false);
+        const payload = {
+          type: 'rtc-signal',
+          roomCode: appState.currentCode,
+          from: appState.authUserId,
+          to,
+          signal
+        };
+        return db.rpc('broadcast_class_event', {
+          p_code: appState.currentCode,
+          p_event: 'room:event',
+          p_payload: payload
+        }).then(({ error }) => {
+          if (error) throw error;
+          return true;
         }).catch(error => {
-          console.error('RTC signaling failed:', error);
+          console.error('RTC signaling failed:', {
+            message: error?.message,
+            code: error?.code,
+            details: error?.details
+          });
           return false;
         });
       }
