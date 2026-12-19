@@ -1571,7 +1571,12 @@ function renderClassroomHeaderUI() {
       event: teacherOnlyEvents.includes(payload.type) ? 'teacher-control' : 'room:event',
       payload: envelope
     });
-    if (result !== 'ok') throw new Error('Realtime پاسخ موفق نداد: ' + String(result));
+    // Supabase Realtime may expose the acknowledgement as a string or status object.
+    const sendStatus = typeof result === 'string' ? result : result?.status;
+    if (sendStatus !== 'ok') {
+      const resultDetails = result === undefined ? 'undefined' : JSON.stringify(result);
+      throw new Error('Realtime پاسخ موفق نداد؛ وضعیت=' + String(sendStatus ?? 'نامشخص') + '؛ پاسخ=' + resultDetails);
+    }
     return true;
   } catch (error) {
     console.error('Realtime send error:', {
@@ -1581,7 +1586,8 @@ function renderClassroomHeaderUI() {
       details: error?.details,
       channelTopic: channel?.topic,
       channelState: channel?.state,
-      payloadType: payload.type
+      payloadType: payload.type,
+      broadcastEvent: teacherOnlyEvents.includes(payload.type) ? 'teacher-control' : 'room:event'
     });
     showToast('ارسال به سرویس زنده ناموفق بود: ' + (error?.message || error?.code || error?.status || 'خطای نامشخص'), 'error');
     return false;
