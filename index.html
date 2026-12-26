@@ -1412,6 +1412,209 @@
     }
   </style>
 
+
+  <style id="daneshroom-mobile-layout-fix">
+    @media (max-width: 600px) {
+      html, body { min-height:100%; overflow-x:hidden; }
+      body { overflow-x:hidden; }
+      #classroomView {
+        height:auto !important;
+        min-height:100dvh !important;
+        overflow:visible !important;
+      }
+      #classroomView > header {
+        position:relative;
+        min-height:64px;
+        padding:9px 12px;
+        gap:8px;
+      }
+      #classroomView > section {
+        display:flex !important;
+        flex-direction:column !important;
+        flex:1 0 auto !important;
+        min-height:0 !important;
+        height:auto !important;
+        overflow:visible !important;
+        gap:10px;
+        padding:8px 8px calc(14px + env(safe-area-inset-bottom));
+      }
+      #classroomView > section > div:first-child {
+        display:flex !important;
+        flex:0 0 auto !important;
+        width:100%;
+        min-width:0;
+        min-height:0 !important;
+        height:auto !important;
+        overflow:visible !important;
+        gap:8px;
+        padding:0 !important;
+      }
+      #classroomView > section > div:first-child > div:first-child {
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:stretch !important;
+        justify-content:flex-start !important;
+        width:100%;
+        gap:8px !important;
+        padding:9px !important;
+        border:1px solid var(--studio-line);
+        border-radius:15px;
+        background:#111b2d !important;
+      }
+      #classroomView > section > div:first-child > div:first-child > div:first-child {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        gap:7px !important;
+        width:100%;
+        min-width:0;
+      }
+      #mobileToolsBtn, #leaveClassroomBtn {
+        width:100%;
+        min-width:0;
+        min-height:44px;
+        padding:9px 7px !important;
+        white-space:normal;
+        line-height:1.45;
+        font-size:12px !important;
+      }
+      #mobileToolsMenu { width:min(270px, calc(100vw - 42px)); }
+      #stageTabBoardBtn, #stageTabSlideBtn {
+        width:100%;
+        min-width:0;
+        min-height:46px;
+        padding:9px 6px !important;
+        line-height:1.5;
+        white-space:normal;
+        font-size:12px !important;
+      }
+      #boardLockBanner {
+        width:100%;
+        text-align:center;
+        line-height:1.6;
+        padding:7px 9px;
+      }
+      #whiteboardPanel {
+        display:flex !important;
+        flex:0 0 auto !important;
+        width:100%;
+        min-width:0;
+        min-height:410px !important;
+        height:54dvh !important;
+        max-height:620px;
+      }
+      #whiteboardPanel > div:first-child { padding:9px !important; }
+      #toggleBoardToolsBtn { width:100% !important; min-height:42px; }
+      #boardToolsPanel:not(.hidden) {
+        display:flex !important;
+        flex-direction:column;
+        max-height:170px !important;
+        overflow-y:auto !important;
+        overflow-x:hidden !important;
+        padding:9px !important;
+      }
+      #boardToolsPanel > div { display:flex; flex-wrap:wrap; gap:6px; }
+      #boardToolsPanel button, #boardToolsPanel select,
+      #boardToolsPanel input { max-width:100%; min-height:40px; }
+      #whiteboardCanvasWrap {
+        flex:1 1 auto !important;
+        min-height:300px !important;
+        height:auto !important;
+      }
+      #slideSharePanel {
+        flex:0 0 auto !important;
+        width:100%;
+        min-width:0;
+        min-height:58dvh;
+        max-height:none;
+        overflow:visible !important;
+        padding:0 !important;
+      }
+      #slideSharePanel > div:first-child {
+        min-height:58dvh;
+        overflow:visible !important;
+      }
+      #slideSharePanel > div:first-child > div:first-child {
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:9px !important;
+        padding:10px !important;
+      }
+      #slideSharePanel > div:first-child > div:first-child > div:first-child {
+        display:grid !important;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:7px !important;
+      }
+      #slideSharePanel button,
+      #slideSharePanel label {
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        min-width:0;
+        min-height:44px;
+        padding:8px !important;
+        text-align:center;
+        white-space:normal;
+        line-height:1.45;
+        font-size:12px !important;
+      }
+      #slideSwitcherBar { width:100%; }
+      #slideDisplayStage {
+        position:relative;
+        min-height:300px !important;
+        height:42dvh;
+        padding:10px !important;
+        overflow:auto !important;
+      }
+      #slideZoomControls {
+        position:sticky;
+        bottom:5px;
+        z-index:5;
+        width:max-content;
+        max-width:100%;
+        margin:8px auto 0;
+      }
+      #classroomView aside {
+        display:flex !important;
+        flex:0 0 auto !important;
+        width:100% !important;
+        min-width:0 !important;
+        max-width:none !important;
+        height:470px !important;
+        min-height:390px !important;
+        max-height:none !important;
+        overflow:hidden !important;
+        border:1px solid var(--studio-line) !important;
+        border-radius:17px;
+      }
+      #sidebarChatPanel, #sidebarUsersPanel {
+        flex:1 1 0;
+        min-height:0 !important;
+        overflow:hidden !important;
+      }
+      #chatMessagesContainer, #participantsListContainer {
+        min-height:0 !important;
+        overflow-y:auto !important;
+        overscroll-behavior:contain;
+      }
+      #chatSendForm {
+        display:flex !important;
+        align-items:stretch;
+        gap:7px !important;
+        padding:9px !important;
+      }
+      #chatMessageInput {
+        width:0;
+        min-width:0;
+        flex:1 1 auto;
+        font-size:14px !important;
+      }
+      #chatSendBtn { min-width:76px; min-height:46px; }
+      #localMediaCard { bottom:12px; left:10px; width:130px; }
+      #remoteMediaGrid { bottom:12px; right:10px; width:150px; }
+    }
+  </style>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
