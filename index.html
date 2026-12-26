@@ -1056,6 +1056,362 @@
 
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0/dist/umd/supabase.min.js"></script>
+  <style id="daneshroom-studio-refresh">
+    :root {
+      color-scheme: dark;
+      --studio-bg: #0a0d14;
+      --studio-panel: #111827;
+      --studio-panel-2: #172235;
+      --studio-line: rgba(148,163,184,.18);
+      --studio-text: #f3f6fc;
+      --studio-muted: #9eacc2;
+      --studio-violet: #9b8cff;
+      --studio-mint: #56e0c0;
+      --studio-coral: #ff8296;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(155,140,255,.15), transparent 34%),
+        radial-gradient(ellipse at 94% 12%, rgba(86,224,192,.09), transparent 30%),
+        linear-gradient(145deg,#090c13,#101827 58%,#0b1421);
+      color:var(--studio-text);
+    }
+    #lobbyView {
+      width:100%;
+      max-width:none;
+      min-height:100vh;
+      padding:22px clamp(14px,3vw,42px) 36px;
+      justify-content:flex-start;
+      gap:22px;
+    }
+    #lobbyView > header {
+      width:100%;
+      margin:0 auto;
+      border:1px solid var(--studio-line);
+      border-radius:22px;
+      padding:13px 18px;
+      background:rgba(17,24,39,.78);
+      box-shadow:0 18px 55px rgba(0,0,0,.24);
+      backdrop-filter:blur(18px);
+    }
+    #openCreateLinkModalBtn,
+    #createLinkModal,
+    #lobbyView > main { display:none !important; }
+    #learningPortal {
+      width:min(1180px,100%);
+      margin:0 auto;
+      padding:clamp(16px,2.4vw,30px);
+      border:1px solid rgba(155,140,255,.25);
+      border-radius:28px;
+      background:
+        radial-gradient(ellipse at 100% 0%,rgba(86,224,192,.09),transparent 36%),
+        linear-gradient(145deg,rgba(23,34,53,.98),rgba(14,22,36,.98));
+      box-shadow:0 28px 90px rgba(0,0,0,.34);
+    }
+    #learningPortal h2 { letter-spacing:-.02em; }
+    #learningAuthPanel,
+    #learningWorkspace > div:first-child,
+    #learningCreateClassForm,
+    #learningJoinClassForm,
+    #learningToolsPanel {
+      border:1px solid var(--studio-line);
+      border-radius:20px;
+      background:rgba(10,16,27,.72);
+    }
+    #learningAuthPanel { max-width:540px; padding:clamp(18px,3vw,28px); }
+    #learningPortal input,
+    #learningPortal textarea,
+    #learningPortal select {
+      border-color:rgba(148,163,184,.25);
+      background:#101a2b;
+      color:var(--studio-text);
+      border-radius:13px;
+    }
+    #learningPortal button { border-radius:13px; }
+    #learningPortal button:not(:disabled):hover { filter:brightness(1.09); }
+    #learningClassesList article {
+      border:1px solid var(--studio-line);
+      border-radius:18px;
+      background:linear-gradient(145deg,#172338,#101a2a);
+      box-shadow:0 10px 28px rgba(0,0,0,.15);
+    }
+    #learningToolsPanel details {
+      border-color:var(--studio-line);
+      border-radius:15px;
+    }
+    #classroomView {
+      width:100%;
+      height:100vh;
+      height:100dvh;
+      min-height:0;
+      background:#090e17;
+      color:var(--studio-text);
+      isolation:isolate;
+    }
+    #classroomView > header {
+      min-height:68px;
+      height:auto;
+      padding:10px clamp(12px,2vw,26px);
+      border:0;
+      border-bottom:1px solid var(--studio-line);
+      background:rgba(15,23,38,.94);
+      box-shadow:0 10px 35px rgba(0,0,0,.22);
+      backdrop-filter:blur(18px);
+    }
+    #classroomView > header > div:first-child > div:first-child {
+      background:linear-gradient(135deg,var(--studio-violet),var(--studio-mint));
+      color:#09121d;
+      border-radius:15px;
+      box-shadow:0 8px 26px rgba(155,140,255,.22);
+    }
+    #classroomView > section {
+      display:flex;
+      flex-direction:row !important;
+      gap:0;
+      min-height:0;
+      background:#0b111c;
+    }
+    #classroomView > section > div:first-child {
+      min-width:0;
+      min-height:0;
+      padding:12px;
+      background:linear-gradient(180deg,#0d1624,#0a111c);
+    }
+    #classroomView aside {
+      width:360px !important;
+      min-width:330px;
+      max-width:40vw;
+      height:auto !important;
+      min-height:0;
+      max-height:none;
+      border:0;
+      border-left:1px solid var(--studio-line);
+      background:linear-gradient(180deg,#121d2e,#0f1928);
+      box-shadow:12px 0 34px rgba(0,0,0,.14);
+    }
+    #classroomView aside > div:first-child {
+      padding:9px;
+      background:#0d1726;
+      border-bottom:1px solid var(--studio-line);
+    }
+    #classroomView button {
+      border-radius:12px;
+      font-weight:700;
+    }
+    #classroomView button:focus-visible,
+    #learningPortal button:focus-visible,
+    #learningPortal input:focus-visible,
+    #learningPortal textarea:focus-visible,
+    #learningPortal select:focus-visible {
+      outline:2px solid var(--studio-mint);
+      outline-offset:3px;
+    }
+    #classroomView button:not(:disabled):hover { filter:brightness(1.1); }
+    #stageTabBoardBtn,
+    #stageTabSlideBtn,
+    #sidebarTabChatBtn,
+    #sidebarTabUsersBtn {
+      min-height:40px;
+      border:1px solid transparent;
+      border-radius:12px;
+    }
+    #stageTabBoardBtn[aria-pressed="true"],
+    #sidebarTabChatBtn[aria-pressed="true"],
+    #sidebarTabUsersBtn[aria-pressed="true"] {
+      background:rgba(155,140,255,.18);
+      border-color:rgba(155,140,255,.38);
+      color:#e7e2ff;
+    }
+    #whiteboardPanel {
+      flex:1 1 auto;
+      min-height:0;
+      overflow:hidden;
+      border:1px solid rgba(148,163,184,.18);
+      border-radius:19px;
+      background:#070b12 !important;
+      box-shadow:0 18px 50px rgba(0,0,0,.22);
+    }
+    #whiteboardPanel > div:first-child {
+      padding:10px 12px;
+      background:#111c2c;
+      border-bottom:1px solid var(--studio-line);
+    }
+    #toggleBoardToolsBtn {
+      width:auto;
+      background:#1b2940;
+      border:1px solid rgba(155,140,255,.28);
+      color:#e7eaff;
+    }
+    #boardToolsPanel:not(.hidden) {
+      display:flex;
+      gap:9px;
+      max-height:142px;
+      overflow:auto;
+      background:#101a29;
+      border-bottom:1px solid var(--studio-line);
+    }
+    #boardToolsPanel .wb-tool-btn,
+    #boardToolsPanel button:not(#toggleBoardFullscreenBtn) {
+      min-height:38px;
+      border:1px solid rgba(148,163,184,.2);
+      border-radius:10px;
+      background:#1a2940;
+      color:#dce6f6;
+    }
+    #boardToolsPanel .wb-tool-btn[aria-pressed="true"] {
+      background:var(--studio-violet);
+      border-color:var(--studio-violet);
+      color:#101322;
+    }
+    #boardToolsPanel input[type="color"],
+    #boardToolsPanel select {
+      min-height:38px;
+      border:1px solid rgba(148,163,184,.25);
+      border-radius:10px;
+      background:#101a29;
+      color:#f3f6fc;
+    }
+    #boardToolsPanel #clearBoardBtn {
+      background:rgba(255,130,150,.13);
+      border-color:rgba(255,130,150,.35);
+      color:#ffb2bf;
+    }
+    #boardToolsPanel #toggleBoardLockBtn {
+      background:rgba(255,190,92,.12);
+      border-color:rgba(255,190,92,.32);
+      color:#ffd18b;
+    }
+    #boardToolsPanel #toggleBoardFullscreenBtn {
+      background:rgba(86,224,192,.13);
+      border-color:rgba(86,224,192,.35);
+      color:#8ff0d8;
+    }
+    #whiteboardCanvasWrap {
+      min-height:0;
+      background:#070b12 !important;
+      cursor:crosshair;
+    }
+    #whiteboardCanvasWrap > div:first-child {
+      opacity:.8 !important;
+      background-color:#070b12 !important;
+      background-image:radial-gradient(rgba(146,164,190,.19) 1px,transparent 1px) !important;
+      background-size:26px 26px !important;
+    }
+    #whiteboardCanvas { background:transparent !important; }
+    #slideSharePanel { padding:12px; }
+    #slideSharePanel > div:first-child {
+      border:1px solid var(--studio-line);
+      border-radius:19px;
+      background:#111c2c;
+      box-shadow:0 18px 48px rgba(0,0,0,.2);
+    }
+    #slideSharePanel > div:first-child > div:first-child { background:#17243a; }
+    .slide-display-stage {
+      min-height:0;
+      background:
+        radial-gradient(circle at 50% 45%,rgba(155,140,255,.12),transparent 58%),
+        #080e18;
+    }
+    #slideZoomControls button {
+      border:1px solid rgba(148,163,184,.28);
+      border-radius:10px;
+      background:rgba(12,19,31,.94);
+    }
+    #sidebarChatPanel,
+    #sidebarUsersPanel { min-height:0; }
+    #chatMessagesContainer {
+      min-height:0;
+      background:linear-gradient(180deg,#121d2e,#101927);
+      overscroll-behavior:contain;
+    }
+    #chatSendForm {
+      padding:12px;
+      border-top:1px solid var(--studio-line);
+      background:#0c1523;
+    }
+    #chatMessageInput {
+      min-height:44px;
+      border:1px solid rgba(148,163,184,.25);
+      border-radius:13px;
+      background:#17243a;
+      color:#f3f6fc;
+    }
+    #chatSendBtn,
+    #startScreenShareBtn {
+      background:linear-gradient(120deg,#8878f5,#5b70dc);
+      color:white;
+      box-shadow:0 7px 20px rgba(91,112,220,.2);
+    }
+    #raiseHandBottomBtn {
+      min-height:42px;
+      background:rgba(155,140,255,.16);
+      border:1px solid rgba(155,140,255,.36);
+      color:#e6e1ff;
+    }
+    #participantsListContainer > * {
+      border:1px solid var(--studio-line);
+      border-radius:13px;
+      background:rgba(23,34,53,.78);
+    }
+    #mobileToolsMenu {
+      max-height:65dvh;
+      overflow-y:auto;
+      border:1px solid rgba(155,140,255,.32);
+      border-radius:15px;
+      background:#111c2d;
+      box-shadow:0 20px 55px rgba(0,0,0,.42);
+    }
+    #localMediaCard,
+    #remoteMediaGrid { z-index:100010; }
+    #whiteboardPanel:fullscreen,
+    #whiteboardPanel.wb-fullscreen-fallback {
+      border-radius:0;
+      background:#070b12 !important;
+    }
+    @media (max-width:900px) {
+      #classroomView > section { flex-direction:column !important; }
+      #classroomView > section > div:first-child {
+        flex:1 1 58%;
+        min-height:240px;
+        padding:8px;
+      }
+      #classroomView aside {
+        width:100% !important;
+        min-width:0;
+        max-width:none;
+        height:38vh !important;
+        min-height:205px;
+        max-height:42vh;
+        border-left:0;
+        border-top:1px solid var(--studio-line);
+        box-shadow:0 -10px 30px rgba(0,0,0,.16);
+      }
+      #whiteboardPanel { border-radius:15px; }
+      #boardToolsPanel:not(.hidden) { max-height:118px; }
+    }
+    @media (max-width:600px) {
+      #lobbyView { padding:12px 10px 24px; gap:14px; }
+      #lobbyView > header { padding:10px 12px; border-radius:17px; }
+      #learningPortal { padding:14px; border-radius:21px; }
+      #classroomView > header { min-height:60px; padding:8px 10px; }
+      #classroomView > section > div:first-child { padding:5px; }
+      #classroomView aside { height:39vh !important; min-height:195px; }
+      #classroomView section > div:first-child > div:first-child { gap:6px; }
+      #mobileToolsBtn,
+      #leaveClassroomBtn { min-height:40px; padding-inline:10px; }
+      #whiteboardCanvasWrap { min-height:205px; }
+      #chatSendForm { padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #classroomView *, #lobbyView * {
+        scroll-behavior:auto !important;
+        transition-duration:.01ms !important;
+        animation-duration:.01ms !important;
+        animation-iteration-count:1 !important;
+      }
+    }
+  </style>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1776,19 +2132,32 @@
           .replace(/"/g, '&quot;');
       }
 
-      function copyToClipboardSafe(text) {
+      async function copyToClipboardSafe(text) {
+        let copied = false;
         try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          showToast('لینک کوتاه در کلیپ‌بورد کپی شد ✓', 'success');
-        } catch (e) {
-          showToast('امکان کپی خودکار وجود ندارد؛ لینک را دستی کپی کنید.', 'warn');
+          const value = String(text || '');
+          if (navigator.clipboard?.writeText && window.isSecureContext) {
+            try {
+              await navigator.clipboard.writeText(value);
+              copied = true;
+            } catch (_) {}
+          }
+          if (!copied) {
+            const ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            ta.style.pointerEvents = 'none';
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand('copy') === true;
+            ta.remove();
+          }
+          if (!copied) throw new Error('clipboard_unavailable');
+          showToast('لینک با موفقیت کپی شد ✓', 'success');
+        } catch (_) {
+          showToast('کپی خودکار انجام نشد؛ لینک را انتخاب و دستی کپی کن.', 'warn');
         }
       }
 
@@ -1920,12 +2289,10 @@
       }
 function renderClassroomHeaderUI() {
   const cls = appState.classes[appState.currentCode] || DEFAULT_CLASSES['63675c1a'];
-
-  const titleEl = document.getElementById('classroomClassTitle');
-  const codeEl = document.getElementById('classroomClassCode');
-
-  if (titleEl) titleEl.textContent = cls.title;
-  if (codeEl) codeEl.textContent = cls.code;
+  const titleEl = document.getElementById('roomHeaderTitle');
+  const codeEl = document.getElementById('roomHeaderCode');
+  if (titleEl) titleEl.textContent = cls.title || 'کلاس آنلاین';
+  if (codeEl) codeEl.textContent = cls.code || appState.currentCode || '—';
 }
       // =========================================================
       // ۴. همگام‌سازی زنده (BroadcastChannel + MQTT با محافظت کامل)
@@ -2056,6 +2423,7 @@ function handleIncomingEvent(msg) {
           case 'chat':
             if (msg.message) {
               appState.messages.push(msg.message);
+              if (appState.messages.length > 300) appState.messages.splice(0, appState.messages.length - 300);
               renderChatUI();
             }
             break;
@@ -3627,14 +3995,13 @@ async function leaveLiveClassroom() {
         if (sendBtn) sendBtn.disabled = lockedForMe;
       }
 
-      function sendChatMessage(text) {
+      async function sendChatMessage(text) {
         const clean = String(text || '').trim();
         if (!clean) return;
         if (appState.chatLocked && appState.role !== 'teacher') {
           showToast('چت توسط استاد قفل شده است.', 'warn');
           return;
         }
-
         const msg = {
           id: 'm_' + Math.random().toString(36).slice(2, 9),
           senderId: appState.userId,
@@ -3643,10 +4010,14 @@ async function leaveLiveClassroom() {
           text: clean,
           time: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
         };
-
         appState.messages.push(msg);
+        if (appState.messages.length > 300) appState.messages.splice(0, appState.messages.length - 300);
         renderChatUI();
-        broadcastEvent({ type: 'chat', message: msg });
+        const delivered = await broadcastEvent({ type: 'chat', message: msg });
+        if (!delivered) {
+          appState.messages = appState.messages.filter(item => item.id !== msg.id);
+          renderChatUI();
+        }
       }
 
       function renderChatUI() {
