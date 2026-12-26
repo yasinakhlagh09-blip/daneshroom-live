@@ -1615,6 +1615,180 @@
     }
   </style>
 
+<style id="daneshroom-mobile-chat-board-fix"> 
+    /* Mobile classroom: chat-first layout, expandable participants, larger learning stage. */
+    @media (max-width: 767px) {
+      #classroomView { height: 100dvh; min-height: 100dvh; }
+      #classroomView > section.flex-1 {
+        min-height: 0;
+        height: calc(100dvh - 58px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      #classroomView > section.flex-1 > div:first-child {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+      }
+      #classroomView > section.flex-1 > div:first-child > div:first-child {
+        flex-wrap: wrap;
+        padding: 8px 10px;
+      }
+      #stageTabBoardBtn, #stageTabSlideBtn {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      #whiteboardPanel, #slideSharePanel {
+        min-height: 0;
+        flex: 1 1 auto;
+      }
+      #whiteboardCanvasWrap {
+        min-height: 0 !important;
+        flex: 1 1 auto;
+        height: 100%;
+      }
+      #boardToolsPanel:not(.hidden) {
+        max-height: 112px;
+      }
+      #boardToolsPanel > div {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 7px;
+        padding: 3px 1px 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+      #boardToolsPanel button, #boardToolsPanel select {
+        min-height: 42px;
+        padding-inline: 12px;
+        font-size: 12px;
+      }
+      #slideSharePanel {
+        padding: 8px !important;
+        overflow: hidden;
+      }
+      #slideSharePanel > div:first-child {
+        min-height: 0;
+        flex: 1 1 auto;
+      }
+      #slideSharePanel > div:first-child > div:first-child {
+        padding: 10px;
+        gap: 8px;
+      }
+      #slideSharePanel > div:first-child > div:first-child > div:first-child {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      #slideSharePanel button, #slideSharePanel label {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #slideSwitcherBar {
+        width: 100%;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+      #slideDisplayStage {
+        height: auto !important;
+        min-height: 0 !important;
+        flex: 1 1 auto;
+        padding: 8px !important;
+        overflow: auto;
+      }
+      #slideDisplayImg {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      #slideDisplayPdf { min-height: 0 !important; }
+      #classroomView aside {
+        position: relative;
+        width: 100%;
+        min-width: 0;
+        height: 44dvh;
+        min-height: 210px;
+        max-height: 48dvh;
+        flex: 0 0 44dvh;
+        border-top: 1px solid #30415f;
+        overflow: visible;
+      }
+      #classroomView aside > div:first-child {
+        grid-template-columns: 1fr auto;
+        padding: 7px 10px;
+      }
+      #sidebarTabChatBtn {
+        min-height: 42px;
+        font-size: 13px;
+      }
+      #sidebarTabUsersBtn {
+        min-height: 42px;
+        padding-inline: 16px;
+        font-size: 13px;
+      }
+      #sidebarChatPanel {
+        display: flex !important;
+        min-height: 0;
+        flex: 1 1 auto;
+      }
+      #chatMessagesContainer {
+        min-height: 0;
+        flex: 1 1 auto;
+        padding: 12px;
+        font-size: 14px;
+      }
+      #chatSendForm {
+        min-height: 66px;
+        padding: 10px;
+        gap: 8px;
+      }
+      #chatMessageInput {
+        min-height: 48px;
+        font-size: 14px;
+      }
+      #chatSendBtn {
+        min-width: 82px;
+        min-height: 48px;
+        font-size: 13px;
+      }
+      #sidebarUsersPanel.mobile-participants-open {
+        display: flex !important;
+        position: fixed;
+        z-index: 100100;
+        inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+        width: auto;
+        height: auto;
+        max-height: none;
+        min-height: 0;
+        padding: 16px;
+        border: 1px solid #52658c;
+        border-radius: 22px;
+        background: rgba(15, 25, 43, .98);
+        box-shadow: 0 24px 80px rgba(0,0,0,.68);
+        overflow-y: auto;
+        backdrop-filter: blur(18px);
+      }
+      #participantsListContainer {
+        min-height: 0;
+        overflow-y: auto;
+        padding-bottom: 12px;
+      }
+      #raiseHandBottomBtn {
+        position: static !important;
+        min-height: 44px;
+      }
+    }
+    @media (max-width: 380px) {
+      #classroomView aside { height: 46dvh; flex-basis: 46dvh; }
+      #stageTabBoardBtn, #stageTabSlideBtn { font-size: 11px; padding-inline: 8px; }
+      #chatSendBtn { min-width: 68px; }
+    }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -2194,10 +2368,10 @@
         </div>
 
         <!-- ۲. تب حاضرین -->
-        <div id="sidebarUsersPanel" class="hidden flex-1 flex flex-col min-h-0 p-3.5 space-y-3 overflow-y-auto">
+        <div id="sidebarUsersPanel" class="hidden flex-1 flex-col min-h-0 p-3.5 space-y-3 overflow-y-auto">
           <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#26334d]">
-            <span class="text-xs font-bold text-[#c7d3ec]">لیست حاضرین کلاس</span>
-
+            <span class="text-sm font-extrabold text-[#f3f6ff]">لیست حاضرین کلاس</span>
+            <button id="closeParticipantsOverlayBtn" type="button" class="px-3 py-2 rounded-lg bg-[#263653] text-white text-xs font-bold" aria-label="بستن فهرست حاضرین">✕ بستن</button>
           </div>
           <div id="participantsListContainer" class="space-y-2"></div>
         </div>
@@ -3187,16 +3361,32 @@ async function leaveLiveClassroom() {
       }
 
       function switchSidebarTab(tab) {
-        appState.sidebarTab = tab;
         const chatBtn = document.getElementById('sidebarTabChatBtn');
         const usersBtn = document.getElementById('sidebarTabUsersBtn');
         const chatPanel = document.getElementById('sidebarChatPanel');
         const usersPanel = document.getElementById('sidebarUsersPanel');
+        const mobileParticipants = window.matchMedia('(max-width: 767px)').matches;
 
+        if (mobileParticipants) {
+          // On phones, keep chat mounted and open the participant list as an overlay.
+          appState.sidebarTab = tab === 'users' ? 'users' : 'chat';
+          chatPanel.classList.remove('hidden');
+          usersPanel.classList.toggle('hidden', tab !== 'users');
+          usersPanel.classList.toggle('mobile-participants-open', tab === 'users');
+          chatBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition';
+          usersBtn.className = tab === 'users'
+            ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
+            : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+          chatBtn.setAttribute('aria-pressed', 'true');
+          usersBtn.setAttribute('aria-pressed', String(tab === 'users'));
+          return;
+        }
+
+        appState.sidebarTab = tab;
         const showChat = tab === 'chat';
         chatPanel.classList.toggle('hidden', !showChat);
         usersPanel.classList.toggle('hidden', showChat);
-
+        usersPanel.classList.remove('mobile-participants-open');
         chatBtn.className = showChat
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
@@ -3206,6 +3396,8 @@ async function leaveLiveClassroom() {
         chatBtn.setAttribute('aria-pressed', String(showChat));
         usersBtn.setAttribute('aria-pressed', String(!showChat));
       }
+
+      document.getElementById('closeParticipantsOverlayBtn')?.addEventListener('click', () => switchSidebarTab('chat'));
 
       // =========================================================
       // ۸. تخته سفید هوشمند (ابزارها، رسم، قفل، پاک کردن، لیزر)
