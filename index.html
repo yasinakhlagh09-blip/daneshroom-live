@@ -2573,7 +2573,11 @@ async function subscribeClassAuxChannel(suffix) {
   const db = window.daneshroomDb;
   if (!db || !['chat', 'board', 'rtc'].includes(suffix)) throw new Error('کانال مشارکت کلاس نامعتبر است.');
   const property = suffix + 'RealtimeChannel';
-  if (appState[property]) return appState[property];
+  if (appState[property]) {
+    if (appState[property].state === 'joined') return appState[property];
+    try { await db.removeChannel(appState[property]); } catch (_) {}
+    appState[property] = null;
+  }
   const code = String(appState.currentCode || '').trim().toUpperCase();
   const channel = db.channel('class:' + code + ':' + suffix, {
     config: { private: true, broadcast: { ack: true, self: false } }
@@ -2590,6 +2594,7 @@ async function subscribeClassAuxChannel(suffix) {
   });
   await new Promise((resolve, reject) => {
     let settled = false;
+    let retryTimer = null;
     const timeout = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -2597,16 +2602,38 @@ async function subscribeClassAuxChannel(suffix) {
       reject(new Error('اتصال کانال ' + suffix + ' کلاس برقرار نشد.'));
     }, 12000);
     channel.subscribe((status, err) => {
-      if (status === 'SUBSCRIBED' && !settled) {
-        settled = true;
-        clearTimeout(timeout);
-        appState[property] = channel;
-        resolve(true);
-      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status) && !settled) {
-        settled = true;
-        clearTimeout(timeout);
-        db.removeChannel(channel);
-        reject(new Error(err?.message || 'دسترسی کانال ' + suffix + ' رد شد.'));
+      if (status === 'SUBSCRIBED') {
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          appState[property] = channel;
+          updateConnectionStatusUI();
+          resolve(true);
+        } else {
+          updateConnectionStatusUI();
+        }
+      } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          db.removeChannel(channel);
+          reject(new Error(err?.message || 'دسترسی کانال ' + suffix + ' رد شد.'));
+        } else {
+          if (appState[property] === channel) appState[property] = null;
+          updateConnectionStatusUI();
+          if (appState.inClass && !retryTimer) {
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              subscribeClassAuxChannel(suffix)
+                .then(updateConnectionStatusUI)
+                .catch(retryError => console.warn('Realtime auxiliary reconnect failed:', suffix, retryError?.message || retryError));
+            }, 2000);
+          }
+        }
       }
     });
   });
@@ -2707,6 +2734,7 @@ async function joinServerRoom() {
       connectRtcToPresentParticipants();
     });
 
+  let reconnectRecovery = null;
   await new Promise((resolve, reject) => {
     let settled = false;
     const timeout = setTimeout(() => {
@@ -2719,7 +2747,28 @@ async function joinServerRoom() {
       if (status === 'SUBSCRIBED') {
         appState.realtimeStatus = 'connected';
         updateConnectionStatusUI();
-        if (settled) return; // Supabase reconnected an already established channel.
+        if (settled) {
+          if (appState.inClass && !reconnectRecovery) {
+            reconnectRecovery = (async () => {
+              const trackResult = await channel.track({
+                userId: user.id,
+                name: appState.userName || user.user_metadata?.display_name || user.email || 'کاربر',
+                role: appState.role,
+                handRaised: appState.handRaised === true,
+                lastSeen: Date.now()
+              });
+              if (trackResult !== 'ok') throw new Error('ثبت دوباره وضعیت حضور ناموفق بود.');
+              await Promise.all(['chat', 'board', 'rtc'].map(suffix => subscribeClassAuxChannel(suffix)));
+              updateConnectionStatusUI();
+            })().catch(recoveryError => {
+              console.warn('Realtime reconnect recovery failed:', recoveryError?.message || recoveryError);
+              updateConnectionStatusUI();
+            }).finally(() => {
+              reconnectRecovery = null;
+            });
+          }
+          return;
+        }
         try {
           const trackResult = await channel.track({
             userId: user.id,
