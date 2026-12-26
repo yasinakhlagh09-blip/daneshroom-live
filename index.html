@@ -2810,6 +2810,9 @@ async function enterLiveClassroom(name, role, teacherPin = '') {
   renderParticipantsUI();
   renderChatUI();
   renderSlideView();
+  switchStageTab(appState.stageTab, false);
+  switchSidebarTab(appState.sidebarTab);
+  selectBoardTool(appState.tool);
 
   resizeWhiteboardCanvas();
   publishPresence();
@@ -2911,12 +2914,18 @@ async function leaveLiveClassroom() {
         if (wbPanel) wbPanel.classList.toggle('hidden', !isWb);
         if (slPanel) slPanel.classList.toggle('hidden', isWb);
 
-        if (wbBtn) wbBtn.className = isWb
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
-        if (slBtn) slBtn.className = !isWb
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+        if (wbBtn) {
+          wbBtn.className = isWb
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+          wbBtn.setAttribute('aria-pressed', String(isWb));
+        }
+        if (slBtn) {
+          slBtn.className = !isWb
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#648cff] text-white transition'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+          slBtn.setAttribute('aria-pressed', String(!isWb));
+        }
 
         if (isWb) {
           setTimeout(resizeWhiteboardCanvas, 30);
@@ -2932,16 +2941,18 @@ async function leaveLiveClassroom() {
         const chatPanel = document.getElementById('sidebarChatPanel');
         const usersPanel = document.getElementById('sidebarUsersPanel');
 
-        // Keep roster and chat visible together in the live classroom.
-        chatPanel.classList.remove('hidden');
-        usersPanel.classList.remove('hidden');
+        const showChat = tab === 'chat';
+        chatPanel.classList.toggle('hidden', !showChat);
+        usersPanel.classList.toggle('hidden', showChat);
 
-        chatBtn.className = tab === 'chat'
+        chatBtn.className = showChat
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
-        usersBtn.className = tab === 'users'
+        usersBtn.className = !showChat
           ? 'py-2 rounded-xl text-xs font-extrabold bg-[#648cff] text-white transition'
           : 'py-2 rounded-xl text-xs font-extrabold text-[#9ba9c3] hover:text-white transition';
+        chatBtn.setAttribute('aria-pressed', String(showChat));
+        usersBtn.setAttribute('aria-pressed', String(!showChat));
       }
 
       // =========================================================
@@ -3047,6 +3058,7 @@ async function leaveLiveClassroom() {
           btn.className = active
             ? 'wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#648cff] text-white text-xs font-bold'
             : 'wb-tool-btn px-2.5 py-1.5 rounded-lg bg-[#18233a] text-[#c7d3ec] hover:bg-[#233250] text-xs font-bold';
+          btn.setAttribute('aria-pressed', String(active));
         });
       }
 
